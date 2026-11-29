@@ -3,17 +3,15 @@ import SwiftUI
 @main
 struct KumoApp: App {
     @State private var backend = Backend()
+    @AppStorage(AppPaths.repoKey) private var repoPath = AppPaths.defaultRepo
 
     var body: some Scene {
         Window("kumo", id: "main") {
-            MainView(status: status)
+            MainView(status: backend.state.summary)
                 // Light mode only for now.
                 .preferredColorScheme(.light)
                 .task {
-                    await backend.start(
-                        repo: .homeDirectory.appending(path: "Desktop/GitHub/kumo"),
-                        database: .applicationSupportDirectory.appending(
-                            path: "kumo/candles.sqlite"))
+                    await backend.start(repo: URL(filePath: repoPath), database: AppPaths.database)
                 }
                 .onReceive(
                     NotificationCenter.default.publisher(
@@ -24,14 +22,10 @@ struct KumoApp: App {
         }
         .defaultSize(width: 1280, height: 800)
         .commands { PaneCommands() }
-    }
 
-    private var status: String {
-        switch backend.state {
-        case .stopped: "Backend stopped"
-        case .starting: "Starting backend…"
-        case .running: "Backend running"
-        case .failed(let message): message
+        Settings {
+            SettingsView(backend: backend)
+                .preferredColorScheme(.light)
         }
     }
 }
