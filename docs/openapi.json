@@ -331,6 +331,25 @@
           "high": {
             "type": "number",
             "title": "High"
+          },
+          "unfilled_low": {
+            "type": "number",
+            "title": "Unfilled Low"
+          },
+          "unfilled_high": {
+            "type": "number",
+            "title": "Unfilled High"
+          },
+          "dead_ts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dead Ts"
           }
         },
         "type": "object",
@@ -338,7 +357,10 @@
           "ts",
           "direction",
           "low",
-          "high"
+          "high",
+          "unfilled_low",
+          "unfilled_high",
+          "dead_ts"
         ],
         "title": "GapOut"
       },

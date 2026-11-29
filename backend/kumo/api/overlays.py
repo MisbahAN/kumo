@@ -23,6 +23,9 @@ class GapOut(BaseModel):
     direction: Direction
     low: float
     high: float
+    unfilled_low: float
+    unfilled_high: float
+    dead_ts: int | None
 
 
 class OrderBlockOut(BaseModel):
@@ -91,7 +94,15 @@ async def get_overlays(
     tolerance = candles[-1].close * equal_tolerance_pct / 100 if candles else 0.0
     return Overlays(
         gaps=[
-            GapOut(ts=ts[g.index], direction=g.direction, low=g.low, high=g.high)
+            GapOut(
+                ts=ts[g.index],
+                direction=g.direction,
+                low=g.low,
+                high=g.high,
+                unfilled_low=g.unfilled_low,
+                unfilled_high=g.unfilled_high,
+                dead_ts=None if g.dead_at is None else ts[g.dead_at],
+            )
             for g in find_gaps(candles)
         ],
         order_blocks=[

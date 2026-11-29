@@ -31,7 +31,17 @@ def get_overlays(bars: list[Candle]) -> dict:
 def test_gap_is_anchored_to_its_middle_bar_in_unix_seconds() -> None:
     overlays = get_overlays(candles((10, 8), (16, 10), (18, 12)))
     middle = int(START.timestamp()) + 3600
-    assert overlays["gaps"] == [{"ts": middle, "direction": "up", "low": 10, "high": 12}]
+    assert overlays["gaps"] == [
+        {
+            "ts": middle,
+            "direction": "up",
+            "low": 10,
+            "high": 12,
+            "unfilled_low": 10,
+            "unfilled_high": 12,
+            "dead_ts": None,
+        }
+    ]
 
 
 def test_no_candles_gives_empty_overlays() -> None:
