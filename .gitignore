@@ -7,3 +7,5 @@ xcuserdata/
 DerivedData/
 .ruff_cache/
 .pytest_cache/
+.build/
+app/build/
