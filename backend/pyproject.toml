@@ -3,11 +3,17 @@ name = "kumo"
 version = "0.0.0"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.165.0",
+    "uvicorn>=0.55.0",
     "yfinance>=1.8.0",
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = [
+    "httpx>=0.29.0",
+    "pytest",
+    "ruff",
+]
 
 [tool.ruff]
 line-length = 100
