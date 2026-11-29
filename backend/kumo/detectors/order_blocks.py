@@ -2,34 +2,76 @@ from typing import Literal, NamedTuple
 
 from kumo.data.candle import Candle
 from kumo.detectors.structure import find_breaks
+from kumo.detectors.sweeps import find_sweeps
 from kumo.detectors.swings import SwingRule
 
 
 class OrderBlock(NamedTuple):
-    index: int
+    index: int  # first candle of the zone
     direction: Literal["up", "down"]  # direction of the break it launched
     low: float
     high: float
     break_index: int
+    sweep_index: int
 
 
 def find_order_blocks(
-    candles: list[Candle], rule: SwingRule = "two_candle", strength: int = 2, lookback: int = 10
+    candles: list[Candle],
+    tolerance: float,
+    rule: SwingRule = "two_candle",
+    strength: int = 2,
+    lookback: int = 10,
+    zone: Literal["leg", "wick_to_body"] = "leg",
 ) -> list[OrderBlock]:
-    """The last opposing candle before the run of candles that broke structure.
+    """TJR's order block: the leg that ran into the liquidity swept before a break.
 
-    Walk back from the breaking bar over same-colour candles; the first candle
-    of the other colour (a doji counts as opposing) is the block. No block if the
-    breaking bar has the wrong colour or the block is more than `lookback` bars back.
+    For a break up, take the latest sweep of a low at most `lookback` bars before it.
+    The leg is the run of down candles ending on the sweep candle (or the one before
+    it if the sweep candle is not down). `zone="leg"` boxes the whole run;
+    `"wick_to_body"` boxes only the run's extreme candle, from its wick to where its
+    body starts. A sweep gives one block, even if several breaks follow it.
     """
+    sweeps = find_sweeps(candles, tolerance, rule, strength)
     blocks = []
+    used = set()
     for found in find_breaks(candles, rule, strength):
-        sign = 1 if found.direction == "up" else -1
-        index = found.index
-        while index >= 0 and (candles[index].close - candles[index].open) * sign > 0:
-            index -= 1
-        if index == found.index or index < 0 or found.index - index > lookback:
+        up = found.direction == "up"
+        sweep = max(
+            (
+                s
+                for s in sweeps
+                if s.side == ("low" if up else "high") and 0 <= found.index - s.index <= lookback
+            ),
+            key=lambda s: s.index,
+            default=None,
+        )
+        if sweep is None or sweep.index in used:
             continue
-        block = candles[index]
-        blocks.append(OrderBlock(index, found.direction, block.low, block.high, found.index))
+        end = sweep.index if _is_leg(candles[sweep.index], up) else sweep.index - 1
+        start = end
+        while start >= 0 and _is_leg(candles[start], up):
+            start -= 1
+        start += 1
+        if start > end or end < 0:
+            continue
+        indexes = range(start, end + 1)
+        if zone == "leg":
+            index = start
+            low = min(candles[i].low for i in indexes)
+            high = max(candles[i].high for i in indexes)
+        elif up:
+            index = min(indexes, key=lambda i: candles[i].low)
+            low = candles[index].low
+            high = min(candles[index].open, candles[index].close)
+        else:
+            index = max(indexes, key=lambda i: candles[i].high)
+            low = max(candles[index].open, candles[index].close)
+            high = candles[index].high
+        used.add(sweep.index)
+        blocks.append(OrderBlock(index, found.direction, low, high, found.index, sweep.index))
     return blocks
+
+
+def _is_leg(candle: Candle, up: bool) -> bool:
+    """Down candle for a break up, up candle for a break down."""
+    return candle.close < candle.open if up else candle.close > candle.open
