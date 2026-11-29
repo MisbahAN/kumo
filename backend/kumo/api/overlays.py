@@ -10,7 +10,7 @@ from kumo.detectors.order_blocks import find_order_blocks
 from kumo.detectors.sessions import find_session_ranges
 from kumo.detectors.structure import find_breaks
 from kumo.detectors.sweeps import find_sweeps
-from kumo.detectors.swings import find_swings
+from kumo.detectors.swings import SwingRule, find_swings
 
 router = APIRouter()
 
@@ -79,11 +79,12 @@ async def get_overlays(
     start: int,
     end: int,
     equal_tolerance_pct: float = 0.05,
+    swing_rule: SwingRule = "two_candle",
 ) -> Overlays:
     """All Smart Money overlays for the range; the app toggles them.
 
     `equal_tolerance_pct` is how close two highs or lows must be, in percent of the last close,
-    to count as equal.
+    to count as equal. `swing_rule` picks how swings are found: TJR's `two_candle` or `fractal`.
     """
     candles = load_candles(request.app.state.source, symbol, timeframe, start, end)
     ts = [int(candle.ts.timestamp()) for candle in candles]
@@ -101,9 +102,12 @@ async def get_overlays(
                 low=b.low,
                 high=b.high,
             )
-            for b in find_order_blocks(candles)
+            for b in find_order_blocks(candles, swing_rule)
         ],
-        swings=[SwingOut(ts=ts[s.index], kind=s.kind, price=s.price) for s in find_swings(candles)],
+        swings=[
+            SwingOut(ts=ts[s.index], kind=s.kind, price=s.price)
+            for s in find_swings(candles, swing_rule)
+        ],
         breaks=[
             BreakOut(
                 ts=ts[b.index],
@@ -112,11 +116,11 @@ async def get_overlays(
                 direction=b.direction,
                 level=b.level,
             )
-            for b in find_breaks(candles)
+            for b in find_breaks(candles, swing_rule)
         ],
         sweeps=[
             SweepOut(ts=ts[s.index], side=s.side, level=s.level, source=s.source)
-            for s in find_sweeps(candles, tolerance)
+            for s in find_sweeps(candles, tolerance, swing_rule)
         ],
         sessions=[
             SessionOut(name=r.name, start_ts=ts[r.first], end_ts=ts[r.last], high=r.high, low=r.low)
