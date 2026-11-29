@@ -31,6 +31,7 @@ class GapOut(BaseModel):
 class OrderBlockOut(BaseModel):
     ts: int
     break_ts: int
+    sweep_ts: int
     direction: Direction
     low: float
     high: float
@@ -109,11 +110,12 @@ async def get_overlays(
             OrderBlockOut(
                 ts=ts[b.index],
                 break_ts=ts[b.break_index],
+                sweep_ts=ts[b.sweep_index],
                 direction=b.direction,
                 low=b.low,
                 high=b.high,
             )
-            for b in find_order_blocks(candles, swing_rule)
+            for b in find_order_blocks(candles, tolerance, swing_rule)
         ],
         swings=[
             SwingOut(ts=ts[s.index], kind=s.kind, price=s.price)

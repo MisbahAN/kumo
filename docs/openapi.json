@@ -387,6 +387,10 @@
             "type": "integer",
             "title": "Break Ts"
           },
+          "sweep_ts": {
+            "type": "integer",
+            "title": "Sweep Ts"
+          },
           "direction": {
             "type": "string",
             "enum": [
@@ -408,6 +412,7 @@
         "required": [
           "ts",
           "break_ts",
+          "sweep_ts",
           "direction",
           "low",
           "high"
