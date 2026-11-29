@@ -18,4 +18,8 @@ Native macOS trading chart (SwiftUI) with a Python backend, Smart Money overlays
 - Swift and Xcode work runs on Misbah's Mac (Apple M3, macOS 26 Tahoe) via Remote Control. Repo lives at `~/Desktop/GitHub/kumo`.
 
 ## Commands
-Added as each piece lands.
+Added as each piece lands. Run from `backend/`.
+- Check: `uv run ruff check . && uv run ruff format --check . && uv run pytest`
+- API: `uv run python -m kumo serve --db PATH` (prints port and token)
+- Top up cached candles: `uv run python -m kumo top-up --db PATH NVDA MU`
+- Regenerate `docs/openapi.json` after API changes: `uv run python -m tests.test_openapi`
