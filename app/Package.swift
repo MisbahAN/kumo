@@ -8,6 +8,7 @@ let package = Package(
         .executableTarget(
             name: "Kumo",
             swiftSettings: [.defaultIsolation(MainActor.self)]
-        )
+        ),
+        .testTarget(name: "KumoTests", dependencies: ["Kumo"]),
     ]
 )

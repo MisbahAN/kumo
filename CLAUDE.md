@@ -23,3 +23,8 @@ Added as each piece lands. Run from `backend/`.
 - API: `uv run python -m kumo serve --db PATH` (prints port and token)
 - Top up cached candles: `uv run python -m kumo top-up --db PATH NVDA MU`
 - Regenerate `docs/openapi.json` after API changes: `uv run python -m tests.test_openapi`
+
+From the repo root:
+- App tests: `swift test --package-path app`
+- App lint: `swift format lint --strict --recursive app/Sources app/Tests app/Package.swift`
+- Run the app: `open "$(app/scripts/bundle.sh | tail -1)"`
