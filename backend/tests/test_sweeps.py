@@ -1,8 +1,12 @@
+from datetime import time
+
 from kumo.detectors.sessions import Session
 from kumo.detectors.sweeps import Sweep, find_sweeps
 from tests.candles import candles
 
-LONDON = (Session("london", 2, 5),)  # 07:00-10:00 UTC in January; bars start at 00:00 UTC
+LONDON = (
+    Session("london", time(2), time(5)),
+)  # 07:00-10:00 UTC in January; bars start at 00:00 UTC
 # London bars are indexes 7-9, range high 15 / low 8.
 LEAD_IN = [(11, 9)] * 7 + [(12, 9), (15, 10), (13, 8)]
 
