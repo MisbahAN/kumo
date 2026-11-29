@@ -9,6 +9,15 @@ final class Backend {
         case starting
         case running(BackendClient)
         case failed(String)
+
+        var summary: String {
+            switch self {
+            case .stopped: "Backend stopped"
+            case .starting: "Starting backend…"
+            case .running: "Backend running"
+            case .failed(let message): message
+            }
+        }
     }
 
     private(set) var state = State.stopped
@@ -17,19 +26,27 @@ final class Backend {
     func start(repo: URL, database: URL) async {
         guard process == nil else { return }
         state = .starting
+        let launched: Process
+        let output: FileHandle
         do {
-            let output = try launch(repo: repo, database: database)
+            (launched, output) = try launch(repo: repo, database: database)
+        } catch {
+            return fail(error.localizedDescription)
+        }
+        process = launched
+        // `process !== launched` below means stopped or restarted: this run no longer owns state.
+        do {
             // Keep reading after the handshake: a full pipe would stall the server's logging.
             for try await line in output.bytes.lines {
-                guard case .starting = state else { continue }
+                guard process === launched, case .starting = state else { continue }
                 let handshake = try JSONDecoder().decode(Handshake.self, from: Data(line.utf8))
                 let client = BackendClient(handshake: handshake)
                 try await waitUntilHealthy(client)
-                state = .running(client)
+                if process === launched { state = .running(client) }
             }
-            if process != nil { fail("Backend exited. Run it in Terminal to see why.") }
+            if process === launched { fail("Backend exited. Run it in Terminal to see why.") }
         } catch {
-            if process != nil { fail(error.localizedDescription) }
+            if process === launched { fail(error.localizedDescription) }
         }
     }
 
@@ -44,7 +61,7 @@ final class Backend {
         state = .failed(message)
     }
 
-    private func launch(repo: URL, database: URL) throws -> FileHandle {
+    private func launch(repo: URL, database: URL) throws -> (Process, FileHandle) {
         try FileManager.default.createDirectory(
             at: database.deletingLastPathComponent(), withIntermediateDirectories: true)
         // Apps opened from Finder don't get the shell's PATH.
@@ -61,8 +78,7 @@ final class Backend {
         process.currentDirectoryURL = repo.appending(path: "backend")
         process.standardOutput = pipe
         try process.run()
-        self.process = process
-        return pipe.fileHandleForReading
+        return (process, pipe.fileHandleForReading)
     }
 
     // The port is bound before the handshake is printed, but not yet listening.
