@@ -3,7 +3,7 @@ from typing import Literal, NamedTuple
 
 from kumo.data.candle import Candle
 from kumo.detectors.sessions import SESSIONS, Session, find_session_ranges
-from kumo.detectors.swings import find_swings
+from kumo.detectors.swings import SwingRule, find_swings
 
 Side = Literal["high", "low"]
 
@@ -25,6 +25,7 @@ class _Level(NamedTuple):
 def find_sweeps(
     candles: list[Candle],
     tolerance: float,
+    rule: SwingRule = "two_candle",
     strength: int = 2,
     sessions: tuple[Session, ...] = SESSIONS,
 ) -> list[Sweep]:
@@ -38,13 +39,13 @@ def find_sweeps(
     for found in find_session_ranges(candles, sessions):
         levels.append(_Level(found.last + 1, "high", found.high, found.name))
         levels.append(_Level(found.last + 1, "low", found.low, found.name))
-    swings = find_swings(candles, strength)
+    swings = find_swings(candles, rule, strength)
     for side, pick in (("high", max), ("low", min)):
         same_side = [swing for swing in swings if swing.kind == side]
         for first, second in pairwise(same_side):
             if abs(first.price - second.price) <= tolerance:
                 price = pick(first.price, second.price)
-                levels.append(_Level(second.index + strength, side, price, "equal"))
+                levels.append(_Level(second.known_at, side, price, "equal"))
 
     sweeps = []
     for level in levels:

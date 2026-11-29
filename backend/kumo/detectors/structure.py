@@ -2,7 +2,7 @@ from collections import defaultdict
 from typing import Literal, NamedTuple
 
 from kumo.data.candle import Candle
-from kumo.detectors.swings import Swing, find_swings
+from kumo.detectors.swings import Swing, SwingRule, find_swings
 
 
 class Break(NamedTuple):
@@ -13,7 +13,9 @@ class Break(NamedTuple):
     swing_index: int
 
 
-def find_breaks(candles: list[Candle], strength: int = 2) -> list[Break]:
+def find_breaks(
+    candles: list[Candle], rule: SwingRule = "two_candle", strength: int = 2
+) -> list[Break]:
     """Close-through breaks of the latest confirmed swing.
 
     A break with the trend is a BOS; the first break against it is a CHoCH. The
@@ -21,8 +23,8 @@ def find_breaks(candles: list[Candle], strength: int = 2) -> list[Break]:
     swing breaks at most once.
     """
     confirmed_at: dict[int, list[Swing]] = defaultdict(list)
-    for swing in find_swings(candles, strength):
-        confirmed_at[swing.index + strength].append(swing)
+    for swing in find_swings(candles, rule, strength):
+        confirmed_at[swing.known_at].append(swing)
 
     breaks = []
     trend = None
