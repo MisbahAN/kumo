@@ -1,7 +1,6 @@
-# Boot Camp notes
+# Boot Camp transcripts
 
-Paraphrased notes from TJR's Boot Camp, one file per video, with timestamps. They back the rules in `docs/STRATEGY_TJR.md`.
-
-Read from YouTube's auto-generated transcripts on 2026-11-29. These are notes, not full transcripts: the videos are copyrighted, so we keep only what the rules need. Paste full transcripts here as `day-NN-topic.md` if you want them.
+- `full/`: full transcripts of all 49 Boot Camp videos, supplied by Misbah on 2026-11-29. Day 48 part 1 was empty (no audio).
+- `day-NN-topic.md`: short notes with timestamps for the strategy videos. They back the rules in `docs/STRATEGY_TJR.md`.
 
 Personal research only; never publish.

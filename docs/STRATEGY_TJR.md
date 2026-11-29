@@ -1,6 +1,6 @@
 # TJR strategy
 
-The rules kumo backtests as "TJR". Built from TJR's Boot Camp playlist (notes in `research/transcripts/`) plus ICT definitions where he is silent. Sources read as `day-NN mm:ss`.
+The rules kumo backtests as "TJR". Built from TJR's Boot Camp playlist (transcripts and notes in `research/transcripts/`) plus ICT definitions where he is silent. Sources read as `day-NN mm:ss`.
 
 Each rule has a testable definition, its source, and its ambiguities. Ambiguous rules are parameters (table at the end). Defaults marked **(ask)** are waiting on Misbah.
 
@@ -38,7 +38,7 @@ Take the daily bias from daily market structure. During the first 90 minutes aft
 - **TJR:** liquidity rests above highs and below lows (day-10 2:40). A sweep is price trading beyond a high or low *without closing beyond it* (day-06 23:45). It means orders may have filled; it is not an entry on its own (day-08 7:10, day-12 6:39).
 - **Testable:** a level is a swing high/low (1.1), or a session high/low. Sweep of high `H` at `i`: `c[i].high > H` and `c[i].close <= H`, on the first candle that trades through `H`. Low mirrors it.
 - **Ambiguities:**
-  - "Prominent" is by eye. Default: any swing on the setup timeframe, plus Asia and London session highs/lows (day-10 9:56 uses Asia). Parameter `liquidity_sources`.
+  - "Prominent" is by eye. Default: any swing on the setup timeframe, plus Asia and London session highs/lows, which he marks before the NY open (day-10 9:56, day-47 7:43, day-49 6:57). Parameter `liquidity_sources`.
   - Equal highs/lows are not in the Boot Camp. They are ICT. Kept as a source with the API's 0.05% tolerance.
   - How long a level stays valid. Default: until first traded through.
 
@@ -154,5 +154,5 @@ All need, in the bias direction, inside the session window: a sweep (1.4) agains
 
 ## Not covered
 
-- Days 39 (lot size), 42-54 (backtesting, weekly analysis, recaps) were not read; they are practice and examples, not new rules.
+- Days 39 and 42-49 were skimmed for session and stop rules only; they are practice and recaps. The playlist runs to day 55; 50-55 have no transcript yet.
 - Discord-only and paid material is out of scope.
