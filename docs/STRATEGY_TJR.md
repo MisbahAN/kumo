@@ -2,7 +2,7 @@
 
 The rules kumo backtests as "TJR". Built from TJR's Boot Camp playlist (transcripts and notes in `research/transcripts/`) plus ICT definitions where he is silent. Sources read as `day-NN mm:ss`.
 
-Each rule has a testable definition, its source, and its ambiguities. Ambiguous rules are parameters (table at the end). Defaults marked **(ask)** are waiting on Misbah.
+Each rule has a testable definition, its source, and its ambiguities. Ambiguous rules are parameters (table at the end). Defaults confirmed by Misbah on 2026-11-29.
 
 Notation: `c[i]` is candle `i`, with `open`, `high`, `low`, `close`. Up candle: `close > open`. Down candle: `close < open`. Times are New York.
 
@@ -19,7 +19,7 @@ Take the daily bias from daily market structure. During the first 90 minutes aft
 - **Ambiguities:**
   - Dojis (`close == open`) are not covered. Default: a doji is neither up nor down, so it makes no swing.
   - For liquidity he only uses *prominent* swings, judged by eye (day-12 3:58). Not testable as stated; see 1.4.
-- **kumo today:** fractal swings, `strength=2` (higher than 2 bars each side). Different rule, confirmed 2 bars later, and ignores candle colour. **(ask)** which to use.
+- **kumo today:** fractal swings, `strength=2` (higher than 2 bars each side). Different rule, confirmed 2 bars later, and ignores candle colour. Decision: two-candle by default, fractal kept as an option.
 
 ### 1.2 Trend
 
@@ -77,8 +77,8 @@ Take the daily bias from daily market structure. During the first 90 minutes aft
 
 - **TJR:** trades the NYSE open, takes a trade in the first 1.5 hours or none. No pre-market trades. Asia is a bad session to trade. (day-29 10:28, 10:45; day-18 3:15)
 - **Testable:** entries only with signal candles closing in `[09:30, 11:00)` New York time.
-- **Timeframes:** daily for bias, 4h/1h for zones, 15m for sweep + BOS, 5m for entry. S&P entries on 5m and 1m (day-35 11:39). **(ask)** v1 default: bias 1D, setup 15m, entry 5m. 1m data only goes back 30 days.
-- **News:** he skips high-impact news days (CPI, NFP, FOMC, PPI) (day-29 11:33). kumo has no news calendar. v1: not filtered, and results say so.
+- **Timeframes:** daily for bias, 4h/1h for zones, 15m for sweep + BOS, 5m for entry. S&P entries on 5m and 1m (day-35 11:39). v1 default: bias 1D, setup 15m, entry 5m. 1m data only goes back 30 days.
+- **News:** he skips high-impact news days (CPI, NFP, FOMC, PPI) (day-29 11:33). kumo has no news calendar. v1: not filtered, and results say so. A news filter is planned (#44).
 
 ## 4. Entry models
 
@@ -95,7 +95,7 @@ All need, in the bias direction, inside the session window: a sweep (1.4) agains
 - **Ambiguities:**
   - The "reaction" for FVGs: a lower-timeframe BOS or just a candle closing in the bias direction (day-16 8:02). Default: a candle on the entry timeframe that closes in the bias direction inside the zone.
   - How long to wait for the pullback. Default: until the session window ends.
-  - **(ask)** default model. Recommend `ob_fvg_eq`: it is the one he gives beginners.
+  - Default model `ob_fvg_eq`: the one he gives beginners.
 
 ## 5. Stop loss
 
@@ -107,7 +107,7 @@ All need, in the bias direction, inside the session window: a sweep (1.4) agains
 
 - **TJR:** at building blocks; first target is the nearest draw on liquidity one timeframe above the entry timeframe; at least 1:1; usually 3-4 partials, the rest to break-even. (day-37 3:46, 4:18, 6:33; day-18 3:48)
 - **Testable:** target = nearest opposing swing (1.1) on the setup timeframe beyond entry. If it is under `min_rr` R away, skip the trade.
-- **Ambiguities:** partials and the break-even move are personal (day-37 4:18). **(ask)** v1 default: one target, no partials.
+- **Ambiguities:** partials and the break-even move are personal (day-37 4:18). v1 default: one target, no partials.
 
 ## 7. Risk and frequency
 
@@ -118,18 +118,18 @@ All need, in the bias direction, inside the session window: a sweep (1.4) agains
 
 | Name | Default | Source / why |
 |---|---|---|
-| `swing_rule` | `two_candle` **(ask)** | day-06 2:20 |
+| `swing_rule` | `two_candle` | day-06 2:20 |
 | `liquidity_sources` | swings, asia, london | day-10 9:56, day-12 3:58 |
 | `equal_tolerance_pct` | 0.05 | ICT, not TJR; matches the API |
 | `fvg_min_size` | 0 | not given |
 | `ob_zone` | `leg` | day-24 25:40 |
 | `require_4h_alignment` | false | day-34 4:48 |
 | `session_window` | 09:30-11:00 | day-29 11:01 |
-| `timeframes` | 1D / 15m / 5m **(ask)** | day-35 7:16, 11:39 |
-| `entry_model` | `ob_fvg_eq` **(ask)** | day-30 5:31 |
+| `timeframes` | 1D / 15m / 5m | day-35 7:16, 11:39 |
+| `entry_model` | `ob_fvg_eq` | day-30 5:31 |
 | `stop_buffer_ticks` | 2 | day-38 6:12 |
 | `min_rr` | 1.0 | day-37 6:33 |
-| `partials` | off **(ask)** | day-37 4:18 |
+| `partials` | off | day-37 4:18 |
 | `max_trades_per_day` | 1 | day-29 8:13 |
 
 ## Detector defaults vs the material
@@ -144,13 +144,13 @@ All need, in the bias direction, inside the session window: a sweep (1.4) agains
 | FVG | Matches. Missing partial fills and invalidation. |
 | Equilibrium | Missing. |
 
-## Open questions
+## Decisions (2026-11-29)
 
-1. Swing rule: TJR's two-candle rule or the current fractal? Recommend two-candle for structure, fractal kept as an option.
-2. Default entry model: recommend `ob_fvg_eq`.
-3. Timeframes: recommend 1D bias, 15m setup, 5m entry.
-4. Targets: recommend one target at the nearest opposing swing, at least 1R, no partials in v1.
-5. News days: recommend no filter in v1, flagged in results.
+1. Swing rule: TJR's two-candle rule, fractal as an option.
+2. Entry model: `ob_fvg_eq`.
+3. Timeframes: 1D bias, 15m setup, 5m entry.
+4. Targets: one target at the nearest opposing swing, at least 1R, no partials in v1.
+5. News days: no filter in v1, flagged in results; filter later (#44).
 
 ## Not covered
 
