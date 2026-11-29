@@ -54,3 +54,19 @@ def test_serve_prints_port_and_token_and_checks_the_token(tmp_path: Path) -> Non
     finally:
         process.terminate()
         process.wait()
+
+
+def test_serve_exits_when_stdin_closes(tmp_path: Path) -> None:
+    db = str(tmp_path / "c.sqlite")
+    process = subprocess.Popen(
+        [sys.executable, "-m", "kumo", "serve", "--db", db, "--exit-on-stdin-close"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        process.stdout.readline()
+        process.stdin.close()
+        assert process.wait(timeout=10) == 0
+    finally:
+        process.kill()

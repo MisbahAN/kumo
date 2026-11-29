@@ -3,6 +3,7 @@ import json
 import secrets
 import socket
 import sys
+import threading
 
 import uvicorn
 
@@ -32,12 +33,19 @@ def top_up(source: CachedSource, symbols: list[str]) -> int:
     return failed
 
 
-def serve(db: str) -> None:
+def serve(db: str, exit_on_stdin_close: bool) -> None:
     token = secrets.token_urlsafe(32)
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))  # the OS picks a free port; passing the socket avoids a race
     print(json.dumps({"port": sock.getsockname()[1], "token": token}), flush=True)
     server = uvicorn.Server(uvicorn.Config(create_app(token, lambda: open_source(db))))
+    if exit_on_stdin_close:
+        # The app holds the other end, so EOF means it is gone, even after a crash.
+        def watch() -> None:
+            sys.stdin.buffer.read()
+            server.should_exit = True
+
+        threading.Thread(target=watch, daemon=True).start()
     server.run(sockets=[sock])
 
 
@@ -45,13 +53,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="kumo")
     commands = parser.add_subparsers(dest="command", required=True)
     serve_parser = commands.add_parser("serve", help="run the API; prints its port and token")
+    serve_parser.add_argument("--exit-on-stdin-close", action="store_true")
     top_up_parser = commands.add_parser("top-up", help="fetch candles since the last run")
     for command in (serve_parser, top_up_parser):
         command.add_argument("--db", required=True, help="path of the SQLite candle cache")
     top_up_parser.add_argument("symbols", nargs="+")
     args = parser.parse_args()
     if args.command == "serve":
-        serve(args.db)
+        serve(args.db, args.exit_on_stdin_close)
     else:
         sys.exit(1 if top_up(open_source(args.db), args.symbols) else 0)
 
