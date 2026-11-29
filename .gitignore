@@ -5,3 +5,5 @@ __pycache__/
 *.sqlite
 xcuserdata/
 DerivedData/
+.ruff_cache/
+.pytest_cache/
