@@ -1,0 +1,42 @@
+name: app
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# macOS minutes are the expensive ones: never build a superseded commit.
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          if grep -Eq '^(app/|\.github/workflows/app\.yml$)' <<<"$files"; then app=true; else app=false; fi
+          echo "app=$app" >>"$GITHUB_OUTPUT"
+
+  # Required check. A skipped job passes; a paths filter on the workflow would hang it instead.
+  swift:
+    needs: changes
+    # != 'false' so a broken `changes` job builds rather than silently passing.
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift format lint --strict --recursive app/Sources app/Package.swift
+      - run: swift build --package-path app
