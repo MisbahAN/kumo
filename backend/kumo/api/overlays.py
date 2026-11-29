@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from kumo.api.candles import load_candles
 from kumo.data.candle import Timeframe
+from kumo.detectors.equilibrium import find_equilibria
 from kumo.detectors.fvg import find_gaps
 from kumo.detectors.order_blocks import find_order_blocks
 from kumo.detectors.sessions import find_session_ranges
@@ -58,6 +59,14 @@ class SweepOut(BaseModel):
     source: str
 
 
+class EquilibriumOut(BaseModel):
+    ts: int  # holds until the next record
+    direction: Direction
+    low: float
+    high: float
+    price: float
+
+
 class SessionOut(BaseModel):
     name: str
     start_ts: int
@@ -72,6 +81,7 @@ class Overlays(BaseModel):
     swings: list[SwingOut]
     breaks: list[BreakOut]
     sweeps: list[SweepOut]
+    equilibria: list[EquilibriumOut]
     sessions: list[SessionOut]
 
 
@@ -134,6 +144,12 @@ async def get_overlays(
         sweeps=[
             SweepOut(ts=ts[s.index], side=s.side, level=s.level, source=s.source)
             for s in find_sweeps(candles, tolerance, swing_rule)
+        ],
+        equilibria=[
+            EquilibriumOut(
+                ts=ts[e.index], direction=e.direction, low=e.low, high=e.high, price=e.price
+            )
+            for e in find_equilibria(candles, tolerance, swing_rule)
         ],
         sessions=[
             SessionOut(name=r.name, start_ts=ts[r.first], end_ts=ts[r.last], high=r.high, low=r.low)

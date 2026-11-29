@@ -46,5 +46,13 @@ def test_gap_is_anchored_to_its_middle_bar_in_unix_seconds() -> None:
 
 def test_no_candles_gives_empty_overlays() -> None:
     overlays = get_overlays([])
-    assert set(overlays) == {"gaps", "order_blocks", "swings", "breaks", "sweeps", "sessions"}
+    assert set(overlays) == {
+        "gaps",
+        "order_blocks",
+        "swings",
+        "breaks",
+        "sweeps",
+        "equilibria",
+        "sessions",
+    }
     assert not any(overlays.values())

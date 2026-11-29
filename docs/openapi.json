@@ -310,6 +310,43 @@
         ],
         "title": "CandleOut"
       },
+      "EquilibriumOut": {
+        "properties": {
+          "ts": {
+            "type": "integer",
+            "title": "Ts"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "direction",
+          "low",
+          "high",
+          "price"
+        ],
+        "title": "EquilibriumOut"
+      },
       "GapOut": {
         "properties": {
           "ts": {
@@ -456,6 +493,13 @@
             "type": "array",
             "title": "Sweeps"
           },
+          "equilibria": {
+            "items": {
+              "$ref": "#/components/schemas/EquilibriumOut"
+            },
+            "type": "array",
+            "title": "Equilibria"
+          },
           "sessions": {
             "items": {
               "$ref": "#/components/schemas/SessionOut"
@@ -471,6 +515,7 @@
           "swings",
           "breaks",
           "sweeps",
+          "equilibria",
           "sessions"
         ],
         "title": "Overlays"
