@@ -12,7 +12,7 @@
 
 ## Git and PRs
 - Commits and PR titles: 3–8 words, Conventional Commits.
-- Never add AI attribution: no co-author, session link, "Generated with".
+- Plain commits: no trailers (even co-author), no AI attribution.
 - PR body: What / Why / Check / Skipped-risks, phone-readable.
 - Small PRs. Merge only after CI passes.
 - Repos stay private.
