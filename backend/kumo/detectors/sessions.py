@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from typing import NamedTuple
 
 from kumo.data.candle import Candle
@@ -7,8 +7,8 @@ from kumo.data.resample import NEW_YORK
 
 class Session(NamedTuple):
     name: str
-    start_hour: int  # New York clock, inclusive
-    end_hour: int  # exclusive; below start_hour means the window crosses midnight
+    start: time  # New York clock, inclusive; a bar belongs if it opens inside the window
+    end: time  # exclusive; before start means the window crosses midnight
 
 
 class SessionRange(NamedTuple):
@@ -20,14 +20,18 @@ class SessionRange(NamedTuple):
     low: float
 
 
-# ICT killzones in New York time. shortcut: whole hours only, add minutes if a rule needs 08:30.
-SESSIONS = (Session("asia", 20, 0), Session("london", 2, 5), Session("new_york", 7, 10))
+# Asia and London are liquidity ranges (ICT hours). ny_open is TJR's trading window.
+SESSIONS = (
+    Session("asia", time(20), time(0)),
+    Session("london", time(2), time(5)),
+    Session("ny_open", time(9, 30), time(11)),
+)
 
 
-def _inside(session: Session, hour: int) -> bool:
-    if session.start_hour < session.end_hour:
-        return session.start_hour <= hour < session.end_hour
-    return hour >= session.start_hour or hour < session.end_hour
+def _inside(session: Session, clock: time) -> bool:
+    if session.start < session.end:
+        return session.start <= clock < session.end
+    return clock >= session.start or clock < session.end
 
 
 def find_session_ranges(
@@ -38,9 +42,9 @@ def find_session_ranges(
     for index, candle in enumerate(candles):
         local = candle.ts.astimezone(NEW_YORK)
         for session in sessions:
-            if not _inside(session, local.hour):
+            if not _inside(session, local.time()):
                 continue
-            crossed = session.end_hour < session.start_hour and local.hour < session.end_hour
+            crossed = session.end < session.start and local.time() < session.end
             key = (session.name, local.date() - timedelta(days=crossed))
             old = ranges.get(key)
             ranges[key] = (
