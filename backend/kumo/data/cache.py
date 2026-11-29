@@ -15,6 +15,13 @@ class CandleCache:
                 PRIMARY KEY (symbol, interval, ts)
             ) WITHOUT ROWID"""
         )
+        self._db.execute(
+            """CREATE TABLE IF NOT EXISTS coverage (
+                symbol TEXT NOT NULL, interval TEXT NOT NULL,
+                start INTEGER NOT NULL, end INTEGER NOT NULL,
+                PRIMARY KEY (symbol, interval)
+            )"""
+        )
 
     def put(self, symbol: str, timeframe: Timeframe, candles: list[Candle]) -> None:
         """Insert candles, replacing any already stored at the same timestamp."""
@@ -32,6 +39,27 @@ class CandleCache:
             (symbol, timeframe.value, int(start.timestamp()), int(end.timestamp())),
         )
         return [Candle(datetime.fromtimestamp(ts, UTC), *rest) for ts, *rest in rows]
+
+    def coverage(self, symbol: str, timeframe: Timeframe) -> tuple[datetime, datetime] | None:
+        """The one contiguous range [start, end) already fetched, if any."""
+        row = self._db.execute(
+            "SELECT start, end FROM coverage WHERE symbol=? AND interval=?",
+            (symbol, timeframe.value),
+        ).fetchone()
+        return (
+            None
+            if row is None
+            else (datetime.fromtimestamp(row[0], UTC), datetime.fromtimestamp(row[1], UTC))
+        )
+
+    def set_coverage(
+        self, symbol: str, timeframe: Timeframe, start: datetime, end: datetime
+    ) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO coverage VALUES (?,?,?,?)",
+                (symbol, timeframe.value, int(start.timestamp()), int(end.timestamp())),
+            )
 
     def close(self) -> None:
         self._db.close()
