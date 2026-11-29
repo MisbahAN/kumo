@@ -16,28 +16,40 @@
 ## Decisions so far
 - **Private repo, always.** Transcripts and keys live here.
 - **macOS 26 (Tahoe) only.** Misbah's Mac runs 26.7; newest design language, no back-compat code.
-- **Look and feel: as close to TradingView as possible.** Use TradingView's own free chart library if it fits (see Chart below).
+- **Look and feel: a TradingView clone.** Watchlist left, chart center, inspector right.
+- **Light mode only for now.** Candles green/red like TradingView, with a blue/black option.
 - **Tickers to start:** `NVDA`, `MU`, `ES=F` (S&P 500), `NQ=F` (Nasdaq 100). Futures because TJR trades them and they trade nearly 24h; `^GSPC` / `^NDX` stay one search away.
 - **Timeframes:** 1M, 1W, 1D, 4h, 1h, 15m, 5m, 1m. 4h is resampled from 1h (Yahoo has no 4h).
-- **Backtest settings** (balance, risk per trade, commission, slippage) are set in the app before each run, not hardcoded.
-- **TJR rules:** from transcripts Misbah pastes, plus our own research.
+- **No extra indicators.** Only what TJR uses: trend, BOS, FVGs, order blocks, liquidity.
+- **TJR rules:** from his Boot Camp playlist (`research/tjr-bootcamp.md`) plus our own research. TJR is the only built-in strategy; custom rules come later.
+- **Entry timeframe:** whatever TJR teaches, confirmed during research.
+- **Backtest settings** (balance, risk, commission, slippage) are set in the app before each run.
+- **Daily summary** posted in the project chat.
 - **Sentiment source:** decided when we port the Reddit analyzer.
 
 ## v1
-- **Ticker search:** any Yahoo Finance symbol.
-- **Chart:** candles, pan, zoom, crosshair, dark/light mode, all timeframes above.
+- **Ticker search** (any Yahoo Finance symbol) and a **saved watchlist**.
+- **Chart:** candles, pan, zoom, crosshair, all timeframes above.
+- **Layouts:** one chart, or several side by side (e.g. 4h + 5m).
+- **Drawing tools:** the full TradingView set (trendlines, rays, boxes, fib, measure, text...). Biggest chart risk, see Architecture.
 - **Overlays,** each toggleable with its own settings:
   - Fair Value Gaps
   - Order blocks
   - Liquidity sweeps (session highs/lows, equal highs/lows)
-  - Market structure: swings, BOS, CHoCH/MSS
+  - Market structure: trend, swings, BOS, CHoCH/MSS
   - Sessions and killzones (Asia, London, New York), in New York time
+  - One switch per overlay: **this timeframe only** (default) or **also higher timeframes**.
 - **Backtest panel:**
-  - Pick a strategy (TJR first), tweak parameters in the inspector.
-  - Configure balance, risk, commission and slippage.
+  - TJR strategy, parameters in the inspector. Long and short.
+  - Balance, risk per trade, commission, slippage set before each run.
+  - Fills: market order at the **next bar's open**, so no look-ahead.
+  - Default costs: **$2 commission and 1 tick slippage per side.** Errs pessimistic, so a strategy has to beat real-ish costs.
+  - **70/30 in-sample / out-of-sample split by date** from day one, both shown side by side.
   - Trades drawn on the chart (entry, stop, target).
-  - Summary: trades, win rate, average R, expectancy, profit factor, max drawdown, equity curve. Trade count shown next to every metric.
-- **Sentiment panel:** daily score and post count for the current ticker over a chosen window.
+  - Summary: trades, win rate, average R, expectancy, profit factor, max drawdown, equity curve. Trade count next to every metric.
+  - **Export trades to CSV.**
+- **Data:** history cached on the Mac and topped up daily, so 1m/5m grows past Yahoo's limits. Extended hours for stocks shown shaded.
+- **Sentiment panel:** daily score and post count for the current ticker. Presets 1d, 7d, 30d, custom.
 
 ## Later
 - Bar replay.
@@ -51,7 +63,10 @@
 
 ## Starting architecture (changes when reality pushes back)
 - **App:** SwiftUI (`NavigationSplitView`, inspector, toolbar). Chart in a `WKWebView`.
-- **Chart:** TradingView Lightweight Charts, bundled locally (Apache-2.0, free, closest to TradingView you can embed). TradingView's full Advanced Charts library is also free but only licensed for public websites after an application, so it likely doesn't fit; checked properly at the chart phase.
+- **Chart (decided at phase 5, all free):**
+  - TradingView Lightweight Charts (Apache-2.0): TradingView's look, but **no drawing tools**, so we'd build them.
+  - LuxAlgo Vela (Apache-2.0): ships drawing tools. Strong candidate given the full drawing set.
+  - TradingView Advanced Charts: has everything, free, but licensed only for public websites after an application. Likely ruled out.
 - **Backend:** Python, FastAPI on `127.0.0.1` with a random port and a per-launch token. Started by the app.
 - **Data:** yfinance behind a `CandleSource` protocol, cached in SQLite so history grows past Yahoo's limits.
 - **Core logic:** pure functions for detectors, strategies and the backtest engine. I/O only at the edges.
@@ -71,7 +86,7 @@
 6. **TJR research:** transcripts → `docs/STRATEGY_TJR.md`.
 7. **Backtester:** engine, TJR strategy, metrics, trades on the chart, settings in the app.
 8. **Sentiment:** port the Reddit analyzer, pick a free source.
-9. **Polish:** performance, shortcuts, settings, error states, icon.
+9. **Polish:** multi-chart layouts, performance, shortcuts, settings, error states, icon.
 10. **Friends release:** bundled `.app` (ask before paid signing).
 
 ## Risks
