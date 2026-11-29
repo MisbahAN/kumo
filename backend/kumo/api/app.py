@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 
-from kumo.api import candles
+from kumo.api import candles, overlays
 from kumo.data.cached_source import CachedSource
 
 
@@ -26,6 +26,7 @@ def create_app(token: str, open_source: Callable[[], CachedSource]) -> FastAPI:
     app = FastAPI(title="kumo", dependencies=[Depends(check_token)], lifespan=lifespan)
 
     app.include_router(candles.router)
+    app.include_router(overlays.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

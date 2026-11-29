@@ -1,0 +1,125 @@
+from typing import Literal
+
+from fastapi import APIRouter, Request
+from pydantic import BaseModel
+
+from kumo.api.candles import load_candles
+from kumo.data.candle import Timeframe
+from kumo.detectors.fvg import find_gaps
+from kumo.detectors.order_blocks import find_order_blocks
+from kumo.detectors.sessions import find_session_ranges
+from kumo.detectors.structure import find_breaks
+from kumo.detectors.sweeps import find_sweeps
+from kumo.detectors.swings import find_swings
+
+router = APIRouter()
+
+Direction = Literal["up", "down"]
+Side = Literal["high", "low"]
+
+
+class GapOut(BaseModel):
+    ts: int  # unix seconds of the bar each overlay is anchored to
+    direction: Direction
+    low: float
+    high: float
+
+
+class OrderBlockOut(BaseModel):
+    ts: int
+    break_ts: int
+    direction: Direction
+    low: float
+    high: float
+
+
+class SwingOut(BaseModel):
+    ts: int
+    kind: Side
+    price: float
+
+
+class BreakOut(BaseModel):
+    ts: int
+    swing_ts: int
+    kind: Literal["bos", "choch"]
+    direction: Direction
+    level: float
+
+
+class SweepOut(BaseModel):
+    ts: int
+    side: Side
+    level: float
+    source: str
+
+
+class SessionOut(BaseModel):
+    name: str
+    start_ts: int
+    end_ts: int
+    high: float
+    low: float
+
+
+class Overlays(BaseModel):
+    gaps: list[GapOut]
+    order_blocks: list[OrderBlockOut]
+    swings: list[SwingOut]
+    breaks: list[BreakOut]
+    sweeps: list[SweepOut]
+    sessions: list[SessionOut]
+
+
+@router.get("/overlays")
+async def get_overlays(
+    request: Request,
+    symbol: str,
+    timeframe: Timeframe,
+    start: int,
+    end: int,
+    equal_tolerance_pct: float = 0.05,
+) -> Overlays:
+    """All Smart Money overlays for the range; the app toggles them.
+
+    `equal_tolerance_pct` is how close two highs or lows must be, in percent of the last close,
+    to count as equal.
+    """
+    candles = load_candles(request.app.state.source, symbol, timeframe, start, end)
+    ts = [int(candle.ts.timestamp()) for candle in candles]
+    tolerance = candles[-1].close * equal_tolerance_pct / 100 if candles else 0.0
+    return Overlays(
+        gaps=[
+            GapOut(ts=ts[g.index], direction=g.direction, low=g.low, high=g.high)
+            for g in find_gaps(candles)
+        ],
+        order_blocks=[
+            OrderBlockOut(
+                ts=ts[b.index],
+                break_ts=ts[b.break_index],
+                direction=b.direction,
+                low=b.low,
+                high=b.high,
+            )
+            for b in find_order_blocks(candles)
+        ],
+        swings=[SwingOut(ts=ts[s.index], kind=s.kind, price=s.price) for s in find_swings(candles)],
+        breaks=[
+            BreakOut(
+                ts=ts[b.index],
+                swing_ts=ts[b.swing_index],
+                kind=b.kind,
+                direction=b.direction,
+                level=b.level,
+            )
+            for b in find_breaks(candles)
+        ],
+        sweeps=[
+            SweepOut(ts=ts[s.index], side=s.side, level=s.level, source=s.source)
+            for s in find_sweeps(candles, tolerance)
+        ],
+        sessions=[
+            SessionOut(name=r.name, start_ts=ts[r.first], end_ts=ts[r.last], high=r.high, low=r.low)
+            for r in find_session_ranges(candles)
+        ],
+    )
