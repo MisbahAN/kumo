@@ -74,9 +74,13 @@ final class Backend {
         let pipe = Pipe()
         let process = Process()
         process.executableURL = URL(filePath: uv)
-        process.arguments = ["run", "python", "-m", "kumo", "serve", "--db", database.path]
+        process.arguments = [
+            "run", "python", "-m", "kumo", "serve", "--db", database.path, "--exit-on-stdin-close",
+        ]
         process.currentDirectoryURL = repo.appending(path: "backend")
         process.standardOutput = pipe
+        // Never written to: it closes when the app dies, which stops the backend.
+        process.standardInput = Pipe()
         try process.run()
         return (process, pipe.fileHandleForReading)
     }
