@@ -83,6 +83,7 @@ struct OverlayInspector: View {
             }
         }
         .formStyle(.grouped)
+        .toggleStyle(KnobSwitch())
     }
 
     private func isShown(_ session: SessionChoice) -> Binding<Bool> {
