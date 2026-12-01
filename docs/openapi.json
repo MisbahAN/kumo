@@ -610,6 +610,17 @@
               }
             ],
             "title": "Dead Ts"
+          },
+          "used_ts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Ts"
           }
         },
         "type": "object",
@@ -621,7 +632,8 @@
           "high",
           "unfilled_low",
           "unfilled_high",
-          "dead_ts"
+          "dead_ts",
+          "used_ts"
         ],
         "title": "GapOut"
       },

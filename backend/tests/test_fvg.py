@@ -1,4 +1,4 @@
-from kumo.detectors.fvg import Gap, find_gaps
+from kumo.detectors.fvg import Gap, find_gaps, first_full_fill
 from tests.candles import candles
 
 
@@ -75,3 +75,10 @@ def test_two_candle_gap_is_between_neighbours() -> None:
 def test_two_candle_gap_fills_from_the_next_bar() -> None:
     bars = candles((10, 8), (14, 11), (12, 10.5))
     assert find_gaps(bars, candle_count=2)[0].unfilled_high == 10.5
+
+
+def test_full_fill_is_the_first_wick_across_the_whole_gap() -> None:
+    bars = candles((10, 8), (14, 11), (15, 12), (13, 11), (12, 9))
+    gap = find_gaps(bars)[0]
+    assert first_full_fill(bars, gap, 3) == 4
+    assert first_full_fill(bars[:4], gap, 3) is None

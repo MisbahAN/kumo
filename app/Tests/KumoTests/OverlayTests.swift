@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct OverlayTests {
     private let data = """
-        {"gaps":[{"ts":60,"first_ts":0,"direction":"up","low":1,"high":3,"unfilled_low":1,"unfilled_high":2,
+        {"gaps":[{"ts":60,"first_ts":0,"used_ts":null,"direction":"up","low":1,"high":3,"unfilled_low":1,"unfilled_high":2,
         "dead_ts":null}],"order_blocks":[],"swings":[],"breaks":[],"sweeps":[],
         "equilibria":[{"ts":60,"direction":"up","low":2,"high":8,"price":5},
         {"ts":120,"direction":"up","low":2,"high":10,"price":6}],"sessions":[]}
@@ -105,13 +105,27 @@ struct OverlayTests {
         let context = try #require(JSContext())
         context.evaluateScript(try ChartPage.overlaysScript())
         let call = """
-            const gap = (first_ts, dead_ts) => ({ first_ts, dead_ts, direction: 'up',
-              low: 1, high: 2, unfilled_low: 1, unfilled_high: 2 });
+            const gap = (first_ts, used_ts) => ({ first_ts, used_ts, direction: 'up',
+              low: 1, high: 2 });
             const data = { gaps: [gap(10, 20), gap(30, null)] };
             const count = (reveal) => overlayShapes(data, ['gaps'], {}, {}, reveal).length;
             [count(null), count({ from: 0, to: 15 })].join()
             """
         #expect(context.evaluateScript(call)?.toString() == "1,2")
+    }
+
+    @Test func scrolledBackShowsWhatWasLiveThen() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript(try ChartPage.overlaysScript())
+        let call = """
+            const gap = (first_ts, used_ts) => ({ first_ts, used_ts, direction: 'up',
+              low: 1, high: 2 });
+            const data = { gaps: [gap(10, 50), gap(90, null)] };
+            const shown = (asOf) => overlayShapes(data, ['gaps'], {from: 80}, {}, null, asOf)
+              .map((s) => s.from + (s.text || 'used')).join();
+            [shown(null), shown(40)].join(' ')
+            """
+        #expect(context.evaluateScript(call)?.toString() == "90FVG 10FVG")
     }
 
     @Test func disabledOverlaysDrawNothing() throws {

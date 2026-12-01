@@ -41,6 +41,7 @@ def test_gap_is_anchored_to_its_middle_bar_in_unix_seconds() -> None:
             "unfilled_low": 10,
             "unfilled_high": 12,
             "dead_ts": None,
+            "used_ts": None,
         }
     ]
 
