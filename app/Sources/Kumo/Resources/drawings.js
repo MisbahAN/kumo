@@ -1,4 +1,12 @@
 // Drawing tools: one list per symbol, handed back to the app whenever it changes.
+
+// New filled shapes get a hairline black border.
+const bordered = ["rectangle", "rotated-rectangle", "circle", "ellipse", "triangle"];
+LightweightChartsDrawing.setDefaultStyleOverride((kind) =>
+  bordered.includes(kind)
+    ? { ...LightweightChartsDrawing.factoryStyleFor(kind), color: "#000000", width: 0.5 }
+    : undefined);
+
 const drawings = new LightweightChartsDrawing.DrawingManager(chart, series, {
   magnet: "weak",
   // Bar times are already New York wall time.

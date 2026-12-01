@@ -11,7 +11,7 @@ struct SettingsView: View {
 
     @AppStorage(AppPaths.repoKey) private var repoPath = AppPaths.defaultRepo
     @State private var isChoosingRepo = false
-    @AppStorage(CandleColors.key) private var colors = CandleColors.greenRed
+    @AppStorage(CandleColors.key) private var colors = CandleColors.blueBlack
 
     var body: some View {
         Form {

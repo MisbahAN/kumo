@@ -32,8 +32,8 @@ enum ChartPage {
 }
 
 enum CandleColors: String, CaseIterable, Identifiable {
-    case greenRed = "Green / Red"
     case blueBlack = "Blue / Black"
+    case greenRed = "Green / Red"
 
     static let key = "candleColors"
 

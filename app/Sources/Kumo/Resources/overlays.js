@@ -2,6 +2,7 @@
 // Shapes: kind box|line|text, from/to in unix seconds (to null = right edge), top, bottom.
 function overlayShapes(data, enabled) {
   const up = "#089981", down = "#f23645", muted = "#787b86";
+  const gapColor = "#00bcd4", blockColor = "#ff9800";
   const tone = (direction) => (direction === "up" ? up : down);
   const shapes = [];
   const on = (name) => enabled.includes(name);
@@ -20,13 +21,13 @@ function overlayShapes(data, enabled) {
       // A dead gap keeps its full size; a live one shows only what is still unfilled.
       const live = g.dead_ts === null;
       box(g.ts, g.dead_ts, live ? g.unfilled_low : g.low, live ? g.unfilled_high : g.high,
-        tone(g.direction), live ? "FVG" : "");
+        gapColor, live ? "FVG" : "");
     }
   }
   if (on("orderBlocks")) {
     // The API gives blocks no end, so only the newest few stay readable.
     for (const b of data.order_blocks.slice(-5)) {
-      box(b.ts, null, b.low, b.high, tone(b.direction), "OB");
+      box(b.ts, null, b.low, b.high, blockColor, "OB");
     }
   }
   if (on("structure")) {
@@ -43,7 +44,7 @@ function overlayShapes(data, enabled) {
   if (on("equilibrium")) {
     // Each one holds until the next.
     data.equilibria.forEach((e, i) =>
-      line(e.ts, data.equilibria[i + 1]?.ts ?? null, e.price, "#ff9800", ""));
+      line(e.ts, data.equilibria[i + 1]?.ts ?? null, e.price, "#7e57c2", ""));
   }
   return shapes;
 }
