@@ -43,6 +43,17 @@ struct ChartView: View {
     }
 
     var body: some View {
+        HStack(spacing: 0) {
+            DrawingRail(
+                armedTool: store.armedTool,
+                arm: { kind in run("drawings.setTool(kind)", ["kind": kind ?? NSNull()]) },
+                removeAll: { run("drawings.clear()") })
+            Divider()
+            chart
+        }
+    }
+
+    private var chart: some View {
         WebView(page)
             // Swipes and pinches belong to the chart, not to the web view.
             .webViewBackForwardNavigationGestures(.disabled)
@@ -53,13 +64,6 @@ struct ChartView: View {
                         .popover(isPresented: $isEditingCandles) {
                             CandleStyleEditor().frame(width: 340, height: 220)
                         }
-                }
-                ToolbarItem {
-                    DrawingMenu(
-                        arm: { kind in
-                            run("drawings.setTool(kind)", ["kind": kind ?? NSNull()])
-                        },
-                        removeAll: { run("drawings.clear()") })
                 }
             }
             .overlay {
