@@ -124,11 +124,17 @@
     }
     for (const s of shapes) {
       const at = s.snap ? holding : x;
-      const left = at(s.from), right = s.to === null ? mediaSize.width : at(s.to);
+      let left = at(s.from), right = s.to === null ? mediaSize.width : at(s.to);
       const top = series.priceToCoordinate(s.top), bottom = series.priceToCoordinate(s.bottom);
       if (left === null || right === null || top === null || bottom === null) continue;
       if (right < -40 || left > mediaSize.width) continue;
       context.fillStyle = context.strokeStyle = s.color;
+      if (s.kind === "box") {
+        // Times point at a candle's middle; a zone covers its candles edge to edge.
+        const half = chart.timeScale().options().barSpacing / 2;
+        left -= half;
+        if (s.to !== null) right += half;
+      }
       if (!front) {
         if (s.kind !== "box") continue;
         const width = Math.max(right - left, 1), height = Math.max(bottom - top, 1);
