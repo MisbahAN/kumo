@@ -75,6 +75,25 @@ class SessionOut(BaseModel):
     low: float
 
 
+class TrendOut(BaseModel):
+    direction: Direction | None  # None until the first break
+
+
+@router.get("/trend")
+async def get_trend(
+    request: Request,
+    symbol: str,
+    timeframe: Timeframe,
+    start: int,
+    end: int,
+    swing_rule: SwingRule = "two_candle",
+) -> TrendOut:
+    """Trend is the direction of the last break of structure (docs/STRATEGY_TJR.md 1.2)."""
+    candles = load_candles(request.app.state.source, symbol, timeframe, start, end)
+    breaks = find_breaks(candles, swing_rule)
+    return TrendOut(direction=breaks[-1].direction if breaks else None)
+
+
 class Overlays(BaseModel):
     gaps: list[GapOut]
     order_blocks: list[OrderBlockOut]

@@ -84,6 +84,96 @@
         }
       }
     },
+    "/trend": {
+      "get": {
+        "summary": "Get Trend",
+        "description": "Trend is the direction of the last break of structure (docs/STRATEGY_TJR.md 1.2).",
+        "operationId": "get_trend_trend_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "timeframe",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Timeframe"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "End"
+            }
+          },
+          {
+            "name": "swing_rule",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "two_candle",
+                "fractal"
+              ],
+              "type": "string",
+              "default": "two_candle",
+              "title": "Swing Rule"
+            }
+          },
+          {
+            "name": "x-kumo-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Kumo-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/overlays": {
       "get": {
         "summary": "Get Overlays",
@@ -707,6 +797,30 @@
           "1M"
         ],
         "title": "Timeframe"
+      },
+      "TrendOut": {
+        "properties": {
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction"
+        ],
+        "title": "TrendOut"
       },
       "ValidationError": {
         "properties": {

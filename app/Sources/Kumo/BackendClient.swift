@@ -66,6 +66,13 @@ nonisolated struct BackendClient {
         try await send(rangeRequest(path, symbol: symbol, timeframe: timeframe, end: end))
     }
 
+    /// "up", "down", or nil before the first break of structure.
+    func trend(symbol: String, timeframe: Timeframe, end: Date) async throws -> Trend? {
+        struct Response: Decodable { let direction: Trend? }
+        let data = try await fetch("/trend", symbol: symbol, timeframe: timeframe, end: end)
+        return try JSONDecoder().decode(Response.self, from: data).direction
+    }
+
     func search(_ query: String) async throws -> [SymbolMatch] {
         let request = try request("/search", query: [URLQueryItem(name: "query", value: query)])
         return try JSONDecoder().decode([SymbolMatch].self, from: try await send(request))

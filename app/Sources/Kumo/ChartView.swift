@@ -12,6 +12,7 @@ struct ChartView: View {
     @AppStorage(OverlayRange.key) private var range = OverlayRange.halfYear
     @AppStorage(OverlayRange.fromKey) private var rangeFrom = Date.now.timeIntervalSince1970
     @AppStorage(OverlayRange.toKey) private var rangeTo = Date.now.timeIntervalSince1970
+    @AppStorage(TrendTable.key) private var showsTrend = true
     @State private var store: DrawingStore
     @State private var page: WebPage
     @State private var isPageReady = false
@@ -61,6 +62,14 @@ struct ChartView: View {
                         description: Text(client == nil ? backend.state.summary : message)
                     )
                     .background(.background)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if showsTrend, message == nil {
+                    TrendTable(client: client, symbol: symbol)
+                        // Clear of the price axis.
+                        .padding(.top, 8)
+                        .padding(.trailing, 72)
                 }
             }
             .task { await loadPage() }

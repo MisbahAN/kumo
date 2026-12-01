@@ -28,6 +28,7 @@ enum Overlay: String, CaseIterable, Identifiable {
 
 struct OverlayInspector: View {
     @AppStorage(Overlay.key) private var enabled = Overlay.defaults
+    @AppStorage(TrendTable.key) private var showsTrend = true
     @AppStorage(OverlayRange.key) private var range = OverlayRange.halfYear
     @AppStorage(OverlayRange.fromKey) private var from = Date.now.timeIntervalSince1970
     @AppStorage(OverlayRange.toKey) private var to = Date.now.timeIntervalSince1970
@@ -38,6 +39,7 @@ struct OverlayInspector: View {
                 ForEach(Overlay.allCases) { overlay in
                     Toggle(overlay.title, isOn: isOn(overlay))
                 }
+                Toggle("Trend table", isOn: $showsTrend)
             }
             Section("Overlay history") {
                 Picker("Show", selection: $range) {
