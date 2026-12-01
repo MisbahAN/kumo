@@ -1,64 +1,83 @@
 import SwiftUI
 
-/// Watchlist, chart over a hideable results panel, inspector.
+/// Chart over a hideable results panel, watchlist on the right: TradingView's arrangement.
 struct MainView: View {
     let backend: Backend
 
     @AppStorage("symbol") private var symbol = "NVDA"
     @State private var timeframe = Timeframe.d1
-    @AppStorage("showsInspector") private var showsInspector = true
+    @State private var isSearching = false
+    @State private var isChoosingOverlays = false
+    @AppStorage("showsInspector") private var showsWatchlist = true
     @AppStorage("showsResults") private var showsResults = false
 
     var body: some View {
-        NavigationSplitView {
-            Watchlist(backend: backend, selection: $symbol)
-                .navigationSplitViewColumnWidth(min: 140, ideal: 180, max: 280)
-        } detail: {
-            VSplitView {
-                ChartView(backend: backend, symbol: symbol, timeframe: timeframe)
-                    .frame(maxWidth: .infinity, minHeight: 300, maxHeight: .infinity)
-                if showsResults {
-                    ContentUnavailableView("No backtest results", systemImage: "tablecells")
-                        .frame(maxWidth: .infinity, minHeight: 120, idealHeight: 220)
-                }
-            }
-            .navigationTitle(symbol)
-            .toolbar {
-                ToolbarItem {
-                    Picker("Timeframe", selection: $timeframe) {
-                        ForEach(Timeframe.allCases) { Text($0.rawValue) }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                ToolbarSpacer()
-                ToolbarItem {
-                    Toggle(
-                        "Results", systemImage: "rectangle.bottomthird.inset.filled",
-                        isOn: $showsResults)
-                }
-                ToolbarItem {
-                    Toggle("Inspector", systemImage: "sidebar.trailing", isOn: $showsInspector)
-                }
+        VSplitView {
+            ChartView(backend: backend, symbol: symbol, timeframe: timeframe)
+                .frame(maxWidth: .infinity, minHeight: 300, maxHeight: .infinity)
+            if showsResults {
+                ContentUnavailableView("No backtest results", systemImage: "tablecells")
+                    .frame(maxWidth: .infinity, minHeight: 120, idealHeight: 220)
             }
         }
-        .inspector(isPresented: $showsInspector) {
-            OverlayInspector()
-                .inspectorColumnWidth(min: 220, ideal: 260, max: 400)
+        .toolbar(removing: .title)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button {
+                    isSearching = true
+                } label: {
+                    Label(symbol, systemImage: "magnifyingglass").labelStyle(.titleAndIcon)
+                }
+                .keyboardShortcut("k")
+                .help("Search symbols (⌘K)")
+                .popover(isPresented: $isSearching, arrowEdge: .bottom) {
+                    SymbolSearch(backend: backend) { picked in
+                        symbol = picked
+                        isSearching = false
+                    }
+                }
+            }
+            ToolbarItem {
+                Picker("Timeframe", selection: $timeframe) {
+                    ForEach(Timeframe.allCases) { Text($0.rawValue) }
+                }
+                .pickerStyle(.segmented)
+            }
+            ToolbarItem {
+                Button("Overlays", systemImage: "square.3.layers.3d") {
+                    isChoosingOverlays = true
+                }
+                .popover(isPresented: $isChoosingOverlays, arrowEdge: .bottom) {
+                    OverlayInspector().frame(width: 300, height: 460)
+                }
+            }
+            ToolbarSpacer()
+            ToolbarItem {
+                Toggle(
+                    "Results", systemImage: "rectangle.bottomthird.inset.filled",
+                    isOn: $showsResults)
+            }
+            ToolbarItem {
+                Toggle("Watchlist", systemImage: "sidebar.trailing", isOn: $showsWatchlist)
+            }
+        }
+        .inspector(isPresented: $showsWatchlist) {
+            Watchlist(selection: $symbol)
+                .inspectorColumnWidth(min: 140, ideal: 180, max: 320)
         }
     }
 }
 
 /// View menu entries, so hidden panes can be brought back without the toolbar.
 struct PaneCommands: Commands {
-    @AppStorage("showsInspector") private var showsInspector = true
+    @AppStorage("showsInspector") private var showsWatchlist = true
     @AppStorage("showsResults") private var showsResults = false
 
     var body: some Commands {
-        SidebarCommands()
         CommandGroup(after: .sidebar) {
             Toggle("Show Results", isOn: $showsResults)
                 .keyboardShortcut("j")
-            Toggle("Show Inspector", isOn: $showsInspector)
+            Toggle("Show Watchlist", isOn: $showsWatchlist)
                 .keyboardShortcut("i", modifiers: [.command, .option])
         }
     }
