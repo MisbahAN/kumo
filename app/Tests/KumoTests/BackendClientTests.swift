@@ -17,3 +17,22 @@ struct BackendClientTests {
         #expect(request.value(forHTTPHeaderField: "X-Kumo-Token") == "secret")
     }
 }
+
+struct CandlesTests {
+    private let client = BackendClient(handshake: Handshake(port: 51234, token: "secret"))
+
+    @Test func requestEncodesSymbolAndRange() throws {
+        let end = Date(timeIntervalSince1970: 1_000_000)
+        let request = try client.candlesRequest(symbol: "ES=F", timeframe: .m1, end: end)
+        #expect(
+            request.url?.absoluteString
+                == "http://127.0.0.1:51234/candles?symbol=ES%3DF&timeframe=1m&start=395200&end=1000000"
+        )
+    }
+
+    @Test func decodesBackendCandles() throws {
+        let json = #"[{"ts":60,"open":1,"high":2,"low":0.5,"close":1.5,"volume":100}]"#
+        let candles = try JSONDecoder().decode([Candle].self, from: Data(json.utf8))
+        #expect(candles == [Candle(ts: 60, open: 1, high: 2, low: 0.5, close: 1.5, volume: 100)])
+    }
+}
