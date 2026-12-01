@@ -69,6 +69,17 @@ nonisolated struct Backtest: Decodable, Equatable {
     }
 }
 
+/// How TJR gets in. Raw values are the API's.
+nonisolated enum EntryModel: String, CaseIterable, Identifiable {
+    case pullback = "ob_fvg_eq"
+    case atBreak = "bos"
+
+    static let key = "entryModel"
+
+    var id: Self { self }
+    var title: String { self == .pullback ? "On pullback" : "At the break" }
+}
+
 /// The settings sent with each run.
 nonisolated struct BacktestSettings: Equatable {
     var balance: Double
@@ -76,6 +87,7 @@ nonisolated struct BacktestSettings: Equatable {
     var commission: Double
     var slippageTicks: Double
     var skipsNews: Bool
+    var entry: EntryModel
 
     var query: [URLQueryItem] {
         [
@@ -84,6 +96,7 @@ nonisolated struct BacktestSettings: Equatable {
             URLQueryItem(name: "commission", value: "\(commission)"),
             URLQueryItem(name: "slippage_ticks", value: "\(slippageTicks)"),
             URLQueryItem(name: "skip_news", value: "\(skipsNews)"),
+            URLQueryItem(name: "entry_model", value: entry.rawValue),
         ]
     }
 }

@@ -375,6 +375,20 @@
             }
           },
           {
+            "name": "entry_model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ob_fvg_eq",
+                "bos"
+              ],
+              "type": "string",
+              "default": "ob_fvg_eq",
+              "title": "Entry Model"
+            }
+          },
+          {
             "name": "x-kumo-token",
             "in": "header",
             "required": false,
@@ -490,6 +504,20 @@
               "type": "boolean",
               "default": true,
               "title": "Skip News"
+            }
+          },
+          {
+            "name": "entry_model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ob_fvg_eq",
+                "bos"
+              ],
+              "type": "string",
+              "default": "ob_fvg_eq",
+              "title": "Entry Model"
             }
           },
           {

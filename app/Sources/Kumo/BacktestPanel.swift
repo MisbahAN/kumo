@@ -14,6 +14,7 @@ struct BacktestPanel: View {
     @AppStorage("backtestCommission") private var commission = 2.0
     @AppStorage("backtestSlippage") private var slippageTicks = 1.0
     @AppStorage(BacktestPanel.skipsNewsKey) private var skipsNews = true
+    @AppStorage(EntryModel.key) private var entry = EntryModel.pullback
     @AppStorage(Overlay.key) private var overlays = Overlay.defaults
 
     @State private var result: Backtest?
@@ -53,6 +54,14 @@ struct BacktestPanel: View {
             field("Risk %", $riskPercent)
             field("Commission $", $commission)
             field("Slippage ticks", $slippageTicks)
+            GridRow {
+                Text("Entry")
+                Picker("Entry", selection: $entry) {
+                    ForEach(EntryModel.allCases) { Text($0.title) }
+                }
+                .labelsHidden()
+                .help("Wait for price to come back to a zone, or enter right after the break")
+            }
             Toggle("Skip news days", isOn: $skipsNews)
                 .toggleStyle(.checkbox)
                 .help("No trades on CPI, jobs, PPI or Fed decision days")
@@ -193,7 +202,8 @@ struct BacktestPanel: View {
                 symbol: asked, end: .now,
                 settings: BacktestSettings(
                     balance: balance, riskPercent: riskPercent, commission: commission,
-                    slippageTicks: slippageTicks, skipsNews: skipsNews))
+                    slippageTicks: slippageTicks, skipsNews: skipsNews,
+                    entry: entry))
             // The symbol may have changed while waiting.
             guard asked == symbol else { return }
             result = found

@@ -9,7 +9,7 @@ from kumo.backtest.engine import Account, Summary, simulate, split_date, summari
 from kumo.backtest.instruments import instrument
 from kumo.data.resample import NEW_YORK
 from kumo.strategy.news_days import COVERED_THROUGH, NEWS_DAYS
-from kumo.strategy.tjr import find_setups
+from kumo.strategy.tjr import EntryModel, find_setups
 
 router = APIRouter()
 
@@ -67,6 +67,7 @@ async def get_backtest(
     commission: float = Query(2, ge=0),
     slippage_ticks: float = Query(1, ge=0),
     skip_news: bool = True,
+    entry_model: EntryModel = "ob_fvg_eq",
 ) -> BacktestOut:
     """TJR over all the 5m history held. Historical rules, not advice."""
     try:
@@ -78,7 +79,7 @@ async def get_backtest(
     )
     account = Account(balance, risk_pct, commission, slippage_ticks)
     skipped = NEWS_DAYS if skip_news else ()
-    setups = find_setups(daily, setup, entry, contract.tick, skipped)
+    setups = find_setups(daily, setup, entry, contract.tick, skipped, entry_model)
     result = simulate(setups, entry, account, contract)
     split = split_date(entry[0].ts, entry[-1].ts) if entry else None
     early = [t for t in result.trades if split and t.entry_ts < split]

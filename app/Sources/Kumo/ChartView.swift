@@ -13,6 +13,7 @@ struct ChartView: View {
     @AppStorage(OverlayColors.key) private var overlayColors = OverlayColors()
     @AppStorage(Overlay.gapCandlesKey) private var gapCandles = 2
     @AppStorage(BacktestPanel.skipsNewsKey) private var skipsNews = true
+    @AppStorage(EntryModel.key) private var entryModel = EntryModel.pullback
     @AppStorage(OverlayRange.key) private var range = OverlayRange.halfYear
     @AppStorage(OverlayRange.countKey) private var rangeCount = 5
     @AppStorage(OverlayRange.unitKey) private var rangeUnit = OverlayRange.Unit.days
@@ -108,6 +109,7 @@ struct ChartView: View {
             .onChange(of: overlayColors) { applyOverlayColors() }
             .onChange(of: gapCandles) { Task { await refreshOverlays() } }
             .onChange(of: skipsNews) { Task { await refreshOverlays() } }
+            .onChange(of: entryModel) { Task { await refreshOverlays() } }
     }
 
     private func loadPage() async {
@@ -181,7 +183,7 @@ struct ChartView: View {
             _ = try await page.callJavaScript("setOverlays(json)", arguments: ["json": overlays])
             // Last, since it needs three timeframes of history.
             let setups = try await client.setups(
-                symbol: drawn.symbol, end: drawn.end, skipsNews: skipsNews)
+                symbol: drawn.symbol, end: drawn.end, skipsNews: skipsNews, entry: entryModel)
             guard self.drawn?.end == drawn.end else { return }
             _ = try await page.callJavaScript("setSetups(json)", arguments: ["json": setups])
         } catch {
