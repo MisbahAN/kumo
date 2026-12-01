@@ -14,6 +14,7 @@ struct ChartView: View {
     @AppStorage(Overlay.gapCandlesKey) private var gapCandles = 2
     @AppStorage(BacktestPanel.skipsNewsKey) private var skipsNews = true
     @AppStorage(EntryModel.key) private var entryModel = EntryModel.pullback
+    @AppStorage(Overlay.newsKey) private var showsNews = true
     @AppStorage(OverlayRange.key) private var range = OverlayRange.halfYear
     @AppStorage(OverlayRange.countKey) private var rangeCount = 5
     @AppStorage(OverlayRange.unitKey) private var rangeUnit = OverlayRange.Unit.days
@@ -107,6 +108,7 @@ struct ChartView: View {
             .onChange(of: enabledOverlays) { Task { await applyOverlayChoice() } }
             .onChange(of: choice) { applyRange() }
             .onChange(of: overlayColors) { applyOverlayColors() }
+            .onChange(of: showsNews) { run("setNewsShown(shown)", ["shown": showsNews]) }
             .onChange(of: gapCandles) { Task { await refreshOverlays() } }
             .onChange(of: skipsNews) { Task { await refreshOverlays() } }
             .onChange(of: entryModel) { Task { await refreshOverlays() } }
@@ -119,6 +121,7 @@ struct ChartView: View {
             await applyOverlayChoice()
             applyRange()
             applyOverlayColors()
+            run("setNewsShown(shown)", ["shown": showsNews])
             isPageReady = true
         } catch {
             message = error.localizedDescription

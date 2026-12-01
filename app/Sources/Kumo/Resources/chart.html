@@ -78,7 +78,7 @@
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) / 1000;
   }
 
-  let overlays = null, isIntraday = false, enabled = [], range = {}, shapes = [], setups = [], colors = {}, reveal = null, redraw = () => {};
+  let overlays = null, isIntraday = false, enabled = [], range = {}, shapes = [], setups = [], colors = {}, reveal = null, showsNews = true, redraw = () => {};
 
   // Centered on the part of the drawing in view. Labels are drawn in front of the
   // candles, with a thin white edge so wicks don't cross them out.
@@ -95,6 +95,40 @@
     context.fillText(s.text, x, y);
     context.textAlign = "start";
     context.lineWidth = 1;
+  }
+
+  // Light red behind the candles for each news release: its window on intraday charts,
+  // the whole candle on daily ones.
+  function drawNews(context, mediaSize, within) {
+    const times = series.data(), spacing = chart.timeScale().options().barSpacing;
+    if (!overlays?.news || !times.length) return;
+    // Weekly and monthly candles would be red almost everywhere.
+    const step = times.length > 1 ? times.at(-1).time - times.at(-2).time : 0;
+    if (!isIntraday && step > 4 * 86400) return;
+    context.fillStyle = "rgba(242, 54, 69, 0.10)";
+    for (const release of overlays.news) {
+      let left, width;
+      if (isIntraday) {
+        left = within(release.start_ts);
+        const right = within(release.end_ts);
+        if (left === null || right === null) continue;
+        width = right - left;
+      } else {
+        const day = Math.floor(toNewYork(release.start_ts) / 86400);
+        const bar = times.find((b) => Math.floor(b.time / 86400) === day);
+        const center = bar && chart.timeScale().timeToCoordinate(bar.time);
+        if (center === undefined || center === null) continue;
+        left = center - spacing / 2;
+        width = spacing;
+      }
+      if (width <= 0 || left > mediaSize.width || left + width < 0) continue;
+      context.fillRect(left, 0, width, mediaSize.height);
+      context.fillStyle = "#c62828";
+      context.textAlign = "center";
+      context.fillText(release.name, left + width / 2, 12);
+      context.textAlign = "start";
+      context.fillStyle = "rgba(242, 54, 69, 0.10)";
+    }
   }
 
   function drawShapes({ context, mediaSize }, front) {
@@ -117,6 +151,7 @@
       return center + spacing * (Math.min((time - data[low].time) / length, 1) - 0.5);
     };
     context.font = "10px -apple-system";
+    if (!front && showsNews) drawNews(context, mediaSize, within);
     // The region whose past zones are showing.
     const band = picking ?? reveal;
     if (!front && band) {
@@ -283,6 +318,11 @@
   function setOverlayColors(chosen) {
     colors = chosen;
     refreshShapes();
+  }
+
+  function setNewsShown(shown) {
+    showsNews = shown;
+    redraw();
   }
 
   function setEnabled(names) {

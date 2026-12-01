@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
@@ -56,6 +56,7 @@ def test_no_candles_gives_empty_overlays() -> None:
         "sweeps",
         "equilibria",
         "sessions",
+        "news",
     }
     assert not any(overlays.values())
 
@@ -83,3 +84,13 @@ def test_gap_size_arrives_as_a_query_string() -> None:
         four = client.get("/overlays", params=params | {"gap_candles": 4}, headers=headers)
     assert [g["low"] for g in two.json()["gaps"]] == [10]
     assert four.status_code == 422
+
+
+def test_news_releases_inside_the_candles_are_listed() -> None:
+    bars = candles((10, 8), (11, 9))
+    start = datetime(2026, 11, 9, 14, tzinfo=UTC)
+    bars = [bars[0]._replace(ts=start), bars[1]._replace(ts=start + timedelta(days=1))]
+    (release,) = get_overlays(bars)["news"]
+    assert release["name"] == "CPI"
+    assert release["start_ts"] == int(datetime(2026, 11, 10, 13, 30, tzinfo=UTC).timestamp())
+    assert release["end_ts"] - release["start_ts"] == 1800
