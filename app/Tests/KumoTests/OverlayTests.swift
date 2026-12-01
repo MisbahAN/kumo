@@ -101,6 +101,19 @@ struct OverlayTests {
         #expect(context.evaluateScript(call)?.toString() == "line|60|300|Swept equal highs|0|1")
     }
 
+    @Test func usedZonesShowOnlyInARevealedRegion() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript(try ChartPage.overlaysScript())
+        let call = """
+            const gap = (first_ts, dead_ts) => ({ first_ts, dead_ts, direction: 'up',
+              low: 1, high: 2, unfilled_low: 1, unfilled_high: 2 });
+            const data = { gaps: [gap(10, 20), gap(30, null)] };
+            const count = (reveal) => overlayShapes(data, ['gaps'], {}, {}, reveal).length;
+            [count(null), count({ from: 0, to: 15 })].join()
+            """
+        #expect(context.evaluateScript(call)?.toString() == "1,2")
+    }
+
     @Test func disabledOverlaysDrawNothing() throws {
         #expect(try shapes([]).isEmpty)
     }

@@ -74,6 +74,15 @@ def find_order_blocks(
     return blocks
 
 
+def first_return(candles: list[Candle], block: OrderBlock) -> int | None:
+    """First bar after the break that trades back into the block, which uses it up."""
+    for index in range(block.break_index + 1, len(candles)):
+        up = block.direction == "up"
+        if candles[index].low <= block.high if up else candles[index].high >= block.low:
+            return index
+    return None
+
+
 def _is_leg(candle: Candle, up: bool) -> bool:
     """Down candle for a break up, up candle for a break down."""
     return candle.close < candle.open if up else candle.close > candle.open

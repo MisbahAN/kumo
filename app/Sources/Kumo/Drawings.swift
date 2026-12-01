@@ -7,6 +7,8 @@ final class DrawingStore: NSObject, WKScriptMessageHandler {
     @ObservationIgnored private let defaults: UserDefaults
     /// The tool waiting for clicks on the chart, so the rail can highlight it.
     private(set) var armedTool: String?
+    /// True while the chart is picking or showing a region of past zones.
+    private(set) var isRevealing = false
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -26,6 +28,8 @@ final class DrawingStore: NSObject, WKScriptMessageHandler {
         guard let body = message.body as? [String: String] else { return }
         if let tool = body["tool"] {
             armedTool = tool.isEmpty ? nil : tool
+        } else if let reveal = body["reveal"] {
+            isRevealing = reveal != "off"
         } else if let symbol = body["symbol"], let json = body["json"] {
             save(json, for: symbol)
         }
@@ -98,6 +102,8 @@ enum DrawingTools {
 struct DrawingRail: View {
     let armedTool: String?
     let arm: (String?) -> Void
+    let isRevealing: Bool
+    let toggleReveal: () -> Void
     let removeAll: () -> Void
 
     @State private var isConfirmingRemoval = false
@@ -130,6 +136,10 @@ struct DrawingRail: View {
                 icon("ruler", isActive: false)
             }
             .help("Measure")
+            Button(action: toggleReveal) {
+                icon("clock.arrow.circlepath", isActive: isRevealing)
+            }
+            .help("Show past zones: drag across the chart (or ⌥-drag)")
             Button {
                 isConfirmingRemoval = true
             } label: {

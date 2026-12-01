@@ -17,6 +17,12 @@
   #styler input[type="number"] { width: 56px; }
   #styler input[type="text"] { width: 110px; }
   #styler div { display: flex; justify-content: space-between; margin-top: 8px; }
+  #reveal-chip {
+    position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); z-index: 6;
+    padding: 5px 12px; font: 12px -apple-system; color: #131722; background: #fff;
+    border: 0.5px solid #000; border-radius: 14px; white-space: pre;
+  }
+  #reveal-chip[hidden] { display: none; }
 </style>
 <div id="chart"></div>
 <script>/*LIBRARY*/</script>
@@ -73,7 +79,7 @@
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) / 1000;
   }
 
-  let overlays = null, isIntraday = false, enabled = [], range = {}, shapes = [], setups = [], colors = {}, redraw = () => {};
+  let overlays = null, isIntraday = false, enabled = [], range = {}, shapes = [], setups = [], colors = {}, reveal = null, redraw = () => {};
 
   // Centered on the part of the drawing in view. Labels are drawn in front of the
   // candles, with a thin white edge so wicks don't cross them out.
@@ -107,6 +113,15 @@
       return chart.timeScale().timeToCoordinate(data[low].time);
     };
     context.font = "10px -apple-system";
+    // The region whose past zones are showing.
+    const band = picking ?? reveal;
+    if (!front && band) {
+      const left = x(band.from), right = x(band.to);
+      if (left !== null && right !== null) {
+        context.fillStyle = "rgba(41, 98, 255, 0.07)";
+        context.fillRect(left, 0, right - left, mediaSize.height);
+      }
+    }
     for (const s of shapes) {
       const at = s.snap ? holding : x;
       const left = at(s.from), right = s.to === null ? mediaSize.width : at(s.to);
@@ -117,7 +132,7 @@
       if (!front) {
         if (s.kind !== "box") continue;
         const width = Math.max(right - left, 1), height = Math.max(bottom - top, 1);
-        context.globalAlpha = 0.2;
+        context.globalAlpha = s.faded ? 0.08 : 0.2;
         context.fillRect(left, top, width, height);
         context.globalAlpha = 1;
         // Half a point is one pixel on a Retina screen.
@@ -159,7 +174,7 @@
 
   function refreshShapes() {
     const names = isIntraday ? enabled : enabled.filter((n) => n !== "sessions");
-    shapes = overlays ? overlayShapes(overlays, names, range, colors) : [];
+    shapes = overlays ? overlayShapes(overlays, names, range, colors, reveal) : [];
     // Entries are intraday; on daily bars and up they would be slivers.
     if (isIntraday && enabled.includes("setups")) {
       const shown = setups.filter((s) => s.entry_ts >= (range.from ?? -Infinity)
@@ -181,6 +196,75 @@
     refreshShapes();
   }
 
+  // Drag across the chart to bring back the past zones of just that stretch.
+  const chip = document.createElement("button");
+  chip.id = "reveal-chip";
+  chip.hidden = true;
+  document.body.append(chip);
+  let isPicking = false, dragFrom = null, picking = null, barTimes = [];
+
+  function tell(state) {
+    window.webkit?.messageHandlers.drawings.postMessage({ reveal: state });
+  }
+
+  function startReveal() {
+    isPicking = true;
+    chip.textContent = "Drag across the chart to see past zones   ✕";
+    chip.hidden = false;
+    tell("picking");
+  }
+
+  function clearReveal() {
+    isPicking = false;
+    dragFrom = picking = reveal = null;
+    chip.hidden = true;
+    tell("off");
+    refreshShapes();
+  }
+
+  // The bar under a mouse position, as the API's timestamp.
+  function barAt(clientX) {
+    const logical = chart.timeScale().coordinateToLogical(clientX);
+    // `series.data()` keeps only what the library draws, so the raw times are kept aside.
+    return barTimes[Math.min(Math.max(Math.round(logical), 0), barTimes.length - 1)];
+  }
+
+  const region = (a, b) => ({ from: Math.min(a, b), to: Math.max(a, b) });
+
+  // Capture phase, so the chart neither pans nor draws while a region is being picked.
+  for (const type of ["pointerdown", "mousedown"]) {
+    addEventListener(type, (event) => {
+      if (!(isPicking || event.altKey) || event.target === chip || !series.data().length) return;
+      event.stopPropagation();
+      event.preventDefault();
+      dragFrom = { x: event.clientX, ts: barAt(event.clientX) };
+    }, true);
+  }
+  addEventListener("pointermove", (event) => {
+    if (!dragFrom) return;
+    event.stopPropagation();
+    picking = region(dragFrom.ts, barAt(event.clientX));
+    redraw();
+  }, true);
+  addEventListener("pointerup", (event) => {
+    if (!dragFrom) return;
+    event.stopPropagation();
+    if (Math.abs(event.clientX - dragFrom.x) < 6) return clearReveal();
+    reveal = region(dragFrom.ts, barAt(event.clientX));
+    isPicking = false;
+    dragFrom = picking = null;
+    const day = (ts) => new Date(toNewYork(ts) * 1000)
+      .toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+    chip.textContent = `Past zones: ${day(reveal.from)} to ${day(reveal.to)}   ✕`;
+    chip.hidden = false;
+    tell("shown");
+    refreshShapes();
+  }, true);
+  chip.addEventListener("click", clearReveal);
+  addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && (isPicking || reveal)) clearReveal();
+  });
+
   function setSetups(json) {
     setups = JSON.parse(json);
     refreshShapes();
@@ -199,12 +283,14 @@
   function show(candles, intraday) {
     overlays = null;
     setups = [];
+    clearReveal();
     // Session boxes mean nothing on daily bars and up.
     isIntraday = intraday;
     refreshShapes();
     const bars = JSON.parse(candles).map((c) => ({ ...c, time: toNewYork(c.ts) }));
     chart.applyOptions({ timeScale: { timeVisible: intraday, secondsVisible: false } });
     series.setData(bars);
+    barTimes = bars.map((bar) => bar.ts);
     chart.priceScale("right").applyOptions({ autoScale: true });
     chart.timeScale().setVisibleLogicalRange({ from: bars.length - 150, to: bars.length + 5 });
   }
