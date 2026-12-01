@@ -126,6 +126,11 @@
       const y = s.kind === "text" ? top + (s.above ? -6 : 12) : top - 2;
       if (!s.text) continue;
       if (s.dash) context.fillText(s.text, right - 30, top - 3);
+      else if (s.plain) {
+        // At the sweep itself, below a low and above a high.
+        const x = Math.max(right - context.measureText(s.text).width, left);
+        context.fillText(s.text, x, top + (/lows?$/.test(s.text) ? 11 : -3));
+      }
       else if (s.kind === "line") tag(context, s.text, Math.max((left + right) / 2 - 16, left), top - 4, s.color);
       else context.fillText(s.text, left + 2, y);
     }

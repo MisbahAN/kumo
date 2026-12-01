@@ -13,6 +13,7 @@ class Sweep(NamedTuple):
     side: Side  # which liquidity was taken
     level: float
     source: str  # a session name, or "equal" for equal highs/lows
+    origin: int  # bar that made the level; for equal levels, the earlier one
 
 
 class _Level(NamedTuple):
@@ -20,6 +21,7 @@ class _Level(NamedTuple):
     side: Side
     price: float
     source: str
+    origin: int
 
 
 def find_sweeps(
@@ -39,16 +41,19 @@ def find_sweeps(
     wins over a session, and a session over a plain swing.
     """
     swings = find_swings(candles, rule, strength)
-    levels = [_Level(s.known_at, s.kind, s.price, "swing") for s in swings if swing_levels]
+    levels = [_Level(s.known_at, s.kind, s.price, "swing", s.index) for s in swings if swing_levels]
     for found in find_session_ranges(candles, sessions):
-        levels.append(_Level(found.last + 1, "high", found.high, found.name))
-        levels.append(_Level(found.last + 1, "low", found.low, found.name))
+        window = range(found.first, found.last + 1)
+        top = next(i for i in window if candles[i].high == found.high)
+        bottom = next(i for i in window if candles[i].low == found.low)
+        levels.append(_Level(found.last + 1, "high", found.high, found.name, top))
+        levels.append(_Level(found.last + 1, "low", found.low, found.name, bottom))
     for side, pick in (("high", max), ("low", min)):
         same_side = [swing for swing in swings if swing.kind == side]
         for first, second in pairwise(same_side):
             if abs(first.price - second.price) <= tolerance:
                 price = pick(first.price, second.price)
-                levels.append(_Level(second.known_at, side, price, "equal"))
+                levels.append(_Level(second.known_at, side, price, "equal", first.index))
 
     sweeps = {}
     for level in levels:
@@ -57,13 +62,13 @@ def find_sweeps(
             if level.side == "high" and candle.high > level.price:
                 if candle.close <= level.price:
                     sweeps[index, "high", level.price] = Sweep(
-                        index, "high", level.price, level.source
+                        index, "high", level.price, level.source, level.origin
                     )
                 break
             if level.side == "low" and candle.low < level.price:
                 if candle.close >= level.price:
                     sweeps[index, "low", level.price] = Sweep(
-                        index, "low", level.price, level.source
+                        index, "low", level.price, level.source, level.origin
                     )
                 break
     return sorted(sweeps.values(), key=lambda sweep: sweep.index)

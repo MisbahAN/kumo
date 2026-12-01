@@ -746,6 +746,10 @@
           "source": {
             "type": "string",
             "title": "Source"
+          },
+          "level_ts": {
+            "type": "integer",
+            "title": "Level Ts"
           }
         },
         "type": "object",
@@ -753,7 +757,8 @@
           "ts",
           "side",
           "level",
-          "source"
+          "source",
+          "level_ts"
         ],
         "title": "SweepOut"
       },

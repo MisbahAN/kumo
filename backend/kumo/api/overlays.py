@@ -57,6 +57,7 @@ class SweepOut(BaseModel):
     side: Side
     level: float
     source: str
+    level_ts: int  # bar that made the swept level
 
 
 class EquilibriumOut(BaseModel):
@@ -161,7 +162,13 @@ async def get_overlays(
             for b in find_breaks(candles, swing_rule)
         ],
         sweeps=[
-            SweepOut(ts=ts[s.index], side=s.side, level=s.level, source=s.source)
+            SweepOut(
+                ts=ts[s.index],
+                side=s.side,
+                level=s.level,
+                source=s.source,
+                level_ts=ts[s.origin],
+            )
             for s in find_sweeps(candles, tolerance, swing_rule)
         ],
         equilibria=[
