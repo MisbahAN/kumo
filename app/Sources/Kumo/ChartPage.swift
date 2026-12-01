@@ -10,6 +10,7 @@ enum ChartPage {
         .replacingOccurrences(of: "/*OVERLAYS*/", with: try overlaysScript())
         .replacingOccurrences(of: "/*DRAWING_LIBRARY*/", with: try drawingLibrary())
         .replacingOccurrences(of: "/*DRAWINGS*/", with: try text("drawings", "js"))
+        .replacingOccurrences(of: "/*STYLER*/", with: try text("styler", "js"))
     }
 
     static func overlaysScript() throws -> String {
