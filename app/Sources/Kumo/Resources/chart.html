@@ -75,15 +75,21 @@
 
   let overlays = null, isIntraday = false, enabled = [], range = {}, shapes = [], setups = [], colors = {}, redraw = () => {};
 
-  // An outlined tag stays readable over candles and zones without hiding much.
-  function tag(context, text, x, y, color) {
-    context.fillStyle = "#fff";
-    context.beginPath();
-    context.roundRect(x, y - 10, context.measureText(text).width + 6, 13, 3);
-    context.fill();
-    context.stroke();
-    context.fillStyle = color;
-    context.fillText(text, x + 3, y);
+  // Centered on the part of the drawing in view. Labels are drawn in front of the
+  // candles, with a thin white edge so wicks don't cross them out.
+  function label(context, s, left, right, top, bottom, paneWidth) {
+    const x = (Math.max(left, 0) + Math.min(right, paneWidth)) / 2;
+    // Inside a box; above a line, or below it when it marks a low.
+    const y = s.kind === "box" ? (top + bottom) / 2 + 3.5
+      : top + (/lows?$/.test(s.text) ? 11 : -4);
+    context.textAlign = "center";
+    context.strokeStyle = "#fff";
+    context.lineWidth = 3;
+    context.lineJoin = "round";
+    context.strokeText(s.text, x, y);
+    context.fillText(s.text, x, y);
+    context.textAlign = "start";
+    context.lineWidth = 1;
   }
 
   function drawShapes({ context, mediaSize }, front) {
@@ -100,16 +106,16 @@
       }
       return chart.timeScale().timeToCoordinate(data[low].time);
     };
-    context.font = "700 10px -apple-system";
+    context.font = "10px -apple-system";
     for (const s of shapes) {
-      if ((s.kind !== "box") !== front) continue;
       const at = s.snap ? holding : x;
       const left = at(s.from), right = s.to === null ? mediaSize.width : at(s.to);
       const top = series.priceToCoordinate(s.top), bottom = series.priceToCoordinate(s.bottom);
       if (left === null || right === null || top === null || bottom === null) continue;
       if (right < -40 || left > mediaSize.width) continue;
       context.fillStyle = context.strokeStyle = s.color;
-      if (s.kind === "box") {
+      if (!front) {
+        if (s.kind !== "box") continue;
         const width = Math.max(right - left, 1), height = Math.max(bottom - top, 1);
         context.globalAlpha = 0.2;
         context.fillRect(left, top, width, height);
@@ -119,33 +125,23 @@
         context.lineWidth = 0.5;
         context.strokeRect(left, top, width, height);
         context.lineWidth = 1;
-      } else if (s.kind === "line") {
-        context.lineWidth = s.dash ? 1 : 1.5;
+        continue;
+      }
+      if (s.kind === "line") {
         context.setLineDash(s.dash ?? []);
         context.beginPath();
         context.moveTo(left, top);
         context.lineTo(right, top);
         context.stroke();
-        context.setLineDash([]);
-        context.lineWidth = 1;
       } else if (s.kind === "vline") {
         context.setLineDash([2, 3]);
         context.beginPath();
         context.moveTo(left, 0);
         context.lineTo(left, mediaSize.height);
         context.stroke();
-        context.setLineDash([]);
       }
-      const y = s.kind === "text" ? top + (s.above ? -6 : 12) : top - 2;
-      if (!s.text) continue;
-      if (s.dash) context.fillText(s.text, right - 30, top - 3);
-      else if (s.plain) {
-        // At the sweep itself, below a low and above a high.
-        const x = Math.max(right - context.measureText(s.text).width, left);
-        context.fillText(s.text, x, top + (/lows?$/.test(s.text) ? 11 : -3));
-      }
-      else if (s.kind === "line") tag(context, s.text, Math.max((left + right) / 2 - 16, left), top - 4, s.color);
-      else context.fillText(s.text, left + 2, y);
+      context.setLineDash([]);
+      if (s.text) label(context, s, left, right, top, bottom, mediaSize.width);
     }
   }
 
