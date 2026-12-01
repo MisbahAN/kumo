@@ -92,7 +92,7 @@ struct BacktestPanel: View {
                 row("Net $", periods) { Self.number($0.netPnl) }
                 row("Max drawdown", periods) { Self.percent($0.maxDrawdownPct) }
             }
-            ForEach(Self.warnings(result), id: \.self) { warning in
+            ForEach(Self.warnings(result, symbol: symbol), id: \.self) { warning in
                 Label(warning, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
                     .font(.caption)
@@ -153,7 +153,7 @@ struct BacktestPanel: View {
     }
 
     /// Said next to the numbers, so a handful of trades is never mistaken for proof.
-    static func warnings(_ result: Backtest) -> [String] {
+    static func warnings(_ result: Backtest, symbol: String) -> [String] {
         var warnings: [String] = []
         let count = result.inSample.trades + result.outOfSample.trades
         if count < 30 {
@@ -163,7 +163,16 @@ struct BacktestPanel: View {
             warnings.append("News calendar ends before this data does.")
         }
         if result.tooSmall > 0 {
-            warnings.append("\(result.tooSmall) skipped: risk too small for one contract.")
+            let unit = symbol.hasSuffix("=F") ? "contract" : "share"
+            warnings.append("\(result.tooSmall) skipped: one \(unit) risks more than your limit.")
+            if let needed = result.balanceNeeded {
+                let rounded = (needed / 1_000).rounded(.up) * 1_000
+                warnings.append(
+                    "A balance of $\(number(rounded)) at this risk % would take them all.")
+            }
+            if let micro = ["ES=F": "MES1!", "NQ=F": "MNQ1!"][symbol] {
+                warnings.append("Or search \(micro): the micro contract risks a tenth.")
+            }
         }
         if result.stillOpen > 0 { warnings.append("\(result.stillOpen) still open.") }
         return warnings

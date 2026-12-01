@@ -19,6 +19,8 @@ enum SymbolLogo: Equatable {
         "NQ=F": .badge(text: "100", hex: "#0d6f9f"), "^NDX": .badge(text: "100", hex: "#0d6f9f"),
         "YM=F": .badge(text: "30", hex: "#1f3f73"), "^DJI": .badge(text: "30", hex: "#1f3f73"),
         "RTY=F": .badge(text: "2000", hex: "#5e35b1"),
+        "MES=F": .badge(text: "500", hex: "#131722"),
+        "MNQ=F": .badge(text: "100", hex: "#0d6f9f"),
         "GC=F": .image(path: "commodity/gold"), "CL=F": .image(path: "commodity/oil"),
         "NG=F": .image(path: "commodity/natural_gas"),
     ]

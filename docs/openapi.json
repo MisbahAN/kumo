@@ -626,6 +626,17 @@
             "type": "integer",
             "title": "Too Small"
           },
+          "balance_needed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Needed"
+          },
           "still_open": {
             "type": "integer",
             "title": "Still Open"
@@ -644,6 +655,7 @@
           "out_of_sample",
           "trades",
           "too_small",
+          "balance_needed",
           "still_open",
           "news_unchecked"
         ],
