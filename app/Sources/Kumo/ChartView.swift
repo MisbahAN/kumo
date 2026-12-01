@@ -9,6 +9,9 @@ struct ChartView: View {
 
     @AppStorage(CandleColors.key) private var colors = CandleColors.blueBlack
     @AppStorage(Overlay.key) private var enabledOverlays = Overlay.defaults
+    @AppStorage(OverlayRange.key) private var range = OverlayRange.halfYear
+    @AppStorage(OverlayRange.fromKey) private var rangeFrom = Date.now.timeIntervalSince1970
+    @AppStorage(OverlayRange.toKey) private var rangeTo = Date.now.timeIntervalSince1970
     @State private var store: DrawingStore
     @State private var page: WebPage
     @State private var isPageReady = false
@@ -70,6 +73,7 @@ struct ChartView: View {
             }
             .onChange(of: colors) { Task { await applyColors() } }
             .onChange(of: enabledOverlays) { Task { await applyOverlayChoice() } }
+            .onChange(of: [range.rawValue, "\(rangeFrom)", "\(rangeTo)"]) { applyRange() }
     }
 
     private func loadPage() async {
@@ -77,6 +81,7 @@ struct ChartView: View {
             for try await _ in page.load(html: try ChartPage.html()) {}
             await applyColors()
             await applyOverlayChoice()
+            applyRange()
             isPageReady = true
         } catch {
             message = error.localizedDescription
@@ -99,6 +104,15 @@ struct ChartView: View {
         } catch {
             message = error.localizedDescription
         }
+    }
+
+    private func applyRange() {
+        let bounds = range.bounds(
+            now: .now, from: Date(timeIntervalSince1970: rangeFrom),
+            to: Date(timeIntervalSince1970: rangeTo))
+        run(
+            "setRange(from, to)",
+            ["from": bounds.from ?? NSNull(), "to": bounds.to ?? NSNull()])
     }
 
     private func run(_ script: String, _ arguments: [String: Any] = [:]) {
