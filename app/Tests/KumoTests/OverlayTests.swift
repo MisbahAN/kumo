@@ -50,6 +50,15 @@ struct OverlayTests {
         #expect(OverlayRange.all.bounds(now: noon, from: noon, to: noon).from == nil)
     }
 
+    @Test func sessionsGetARedStartLine() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript(try ChartPage.overlaysScript())
+        let session = "{sessions:[{name:'london',start_ts:60,end_ts:120,high:2,low:1}]}"
+        let call = "overlayShapes(\(session), ['sessions']).filter((s) => s.kind === 'vline')"
+        let lines = try #require(context.evaluateScript(call)?.toArray() as? [[String: Any]])
+        #expect(lines.map { $0["color"] as? String } == ["#f23645"])
+    }
+
     @Test func disabledOverlaysDrawNothing() throws {
         #expect(try shapes([]).isEmpty)
     }

@@ -1,5 +1,5 @@
 // Turns the /overlays response into shapes to draw. Pure, so tests can run it.
-// Shapes: kind box|line|text, from/to in unix seconds (to null = right edge), top, bottom.
+// Shapes: kind box|line|vline|text, from/to in unix seconds (to null = right edge), top, bottom.
 function overlayShapes(data, enabled, range = {}) {
   // An overlay belongs to the range its starting bar falls in.
   const inRange = (ts) => ts >= (range.from ?? -Infinity) && ts <= (range.to ?? Infinity);
@@ -16,7 +16,11 @@ function overlayShapes(data, enabled, range = {}) {
     shapes.push({ kind: "text", from, to: from, top: price, bottom: price, color, text, above });
 
   if (on("sessions")) {
-    for (const s of data.sessions) box(s.start_ts, s.end_ts, s.low, s.high, muted, s.name);
+    for (const s of data.sessions) {
+      box(s.start_ts, s.end_ts, s.low, s.high, muted, s.name);
+      shapes.push({ kind: "vline", from: s.start_ts, to: s.start_ts, top: s.high, bottom: s.low,
+        color: "#f23645", text: "" });
+    }
   }
   if (on("gaps")) {
     for (const g of data.gaps) {
