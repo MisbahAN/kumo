@@ -149,6 +149,7 @@ async def get_overlays(
     candles = load_candles(request.app.state.source, symbol, timeframe, start, end)
     ts = [int(candle.ts.timestamp()) for candle in candles]
     tolerance = candles[-1].close * equal_tolerance_pct / 100 if candles else 0.0
+    blocks = find_order_blocks(candles, tolerance, swing_rule)
     return Overlays(
         news=_news(candles),
         gaps=[
@@ -177,7 +178,7 @@ async def get_overlays(
                 high=b.high,
                 used_ts=None if (used := first_return(candles, b)) is None else ts[used],
             )
-            for b in find_order_blocks(candles, tolerance, swing_rule)
+            for b in blocks
         ],
         swings=[
             SwingOut(ts=ts[s.index], kind=s.kind, price=s.price)
@@ -207,7 +208,7 @@ async def get_overlays(
             EquilibriumOut(
                 ts=ts[e.index], direction=e.direction, low=e.low, high=e.high, price=e.price
             )
-            for e in find_equilibria(candles, tolerance, swing_rule)
+            for e in find_equilibria(candles, tolerance, swing_rule, blocks=blocks)
         ],
         sessions=[
             SessionOut(name=r.name, start_ts=ts[r.first], end_ts=ts[r.last], high=r.high, low=r.low)
