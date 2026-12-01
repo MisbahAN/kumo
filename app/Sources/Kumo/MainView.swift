@@ -16,7 +16,7 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 140, ideal: 180, max: 280)
         } detail: {
             VSplitView {
-                ChartPlaceholder(backend: backend, symbol: symbol ?? "NVDA", timeframe: timeframe)
+                ChartView(backend: backend, symbol: symbol ?? "NVDA", timeframe: timeframe)
                     .frame(maxWidth: .infinity, minHeight: 300, maxHeight: .infinity)
                 if showsResults {
                     ContentUnavailableView("No backtest results", systemImage: "tablecells")
