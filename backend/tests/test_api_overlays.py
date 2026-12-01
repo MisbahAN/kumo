@@ -56,3 +56,18 @@ def test_no_candles_gives_empty_overlays() -> None:
         "sessions",
     }
     assert not any(overlays.values())
+
+
+def get_trend(bars: list[Candle]) -> dict:
+    with TestClient(create_app("t", lambda: FakeSource(bars))) as client:
+        response = client.get(
+            "/trend",
+            params={"symbol": "NVDA", "timeframe": "1h", "start": 0, "end": 10},
+            headers={"X-Kumo-Token": "t"},
+        )
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_trend_is_empty_before_any_break() -> None:
+    assert get_trend(candles((10, 8), (11, 9))) == {"direction": None}
