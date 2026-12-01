@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from kumo.data.cache import CandleCache
-from kumo.data.cached_source import CachedSource
+from kumo.data.cached_source import FIRST_FETCH, CachedSource
 from kumo.data.candle import Candle, Timeframe
 
 DAY = datetime(2024, 1, 1, tzinfo=UTC)
@@ -61,3 +61,10 @@ def test_forming_bar_is_refetched_by_top_up(tmp_path: Path) -> None:
     cached.fetch("NVDA", Timeframe.D1, days(8), days(20))  # runs past NOW
     cached.top_up("NVDA", Timeframe.D1)
     assert source.calls[1][0] == days(10)  # last bar opened before NOW is asked for again
+
+
+def test_top_up_saves_a_timeframe_never_opened(tmp_path: Path) -> None:
+    cached, source = make(tmp_path)
+    cached.top_up("NVDA", Timeframe.M5)
+    ((start, end),) = source.calls
+    assert end - start == FIRST_FETCH[Timeframe.M5]

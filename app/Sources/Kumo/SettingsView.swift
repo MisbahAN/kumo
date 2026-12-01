@@ -8,6 +8,10 @@ enum AppPaths {
 
 struct SettingsView: View {
     let backend: Backend
+    let dataSaver: DataSaver
+    let saveData: () async -> Void
+
+    @AppStorage(DataSaver.lastSavedKey) private var lastSaved = 0.0
 
     @AppStorage(AppPaths.repoKey) private var repoPath = AppPaths.defaultRepo
     @State private var isChoosingRepo = false
@@ -21,6 +25,11 @@ struct SettingsView: View {
             LabeledContent("Database") {
                 Text(AppPaths.database.path).textSelection(.enabled)
             }
+            LabeledContent("Price history") {
+                Text(savedSummary)
+                Button("Save Now") { Task { await saveData() } }
+                    .disabled(dataSaver.isSaving)
+            }
             LabeledContent("Backend") {
                 Text(backend.state.summary)
                 Button("Restart") { restart() }
@@ -33,6 +42,14 @@ struct SettingsView: View {
             repoPath = url.path
             restart()
         }
+    }
+
+    private var savedSummary: String {
+        if dataSaver.isSaving { return "Saving watchlist…" }
+        if dataSaver.failed { return "Last save had errors" }
+        guard lastSaved > 0 else { return "Not saved yet" }
+        let date = Date(timeIntervalSince1970: lastSaved)
+        return "Saved \(date.formatted(date: .abbreviated, time: .shortened))"
     }
 
     private func restart() {
