@@ -1,5 +1,6 @@
 """TJR's rules with the defaults in docs/STRATEGY_TJR.md (sections 2 to 7)."""
 
+from bisect import bisect_left
 from collections.abc import Container
 from datetime import date, datetime, time, timedelta
 from typing import Literal, NamedTuple
@@ -9,7 +10,8 @@ from kumo.data.resample import NEW_YORK
 from kumo.detectors.fvg import find_gaps
 from kumo.detectors.order_blocks import OrderBlock, find_order_blocks
 from kumo.detectors.sessions import SESSIONS
-from kumo.detectors.structure import find_breaks
+from kumo.detectors.structure import Break, find_breaks
+from kumo.detectors.sweeps import Sweep, find_sweeps
 from kumo.detectors.swings import Swing, find_swings
 
 SETUP_BAR = timedelta(minutes=15)
@@ -19,6 +21,10 @@ STOP_BUFFER_TICKS = 2
 MIN_REWARD_TO_RISK = 1.0
 EQUAL_TOLERANCE_PCT = 0.05
 LIQUIDITY_SESSIONS = tuple(s for s in SESSIONS if s.name in ("asia", "london"))
+SWEEP_LOOKBACK = 10  # bars a sweep may precede the break, as for order blocks
+
+# `ob_fvg_eq` waits for a pullback into a zone; `bos` buys the open right after the break.
+EntryModel = Literal["ob_fvg_eq", "bos"]
 
 
 class Setup(NamedTuple):
@@ -42,6 +48,7 @@ def find_setups(
     entry: list[Candle],
     tick_size: float,
     skip_days: Container[date] = (),
+    entry_model: EntryModel = "ob_fvg_eq",
 ) -> list[Setup]:
     """At most one trade per New York day, using nothing after the signal candle.
 
@@ -57,6 +64,9 @@ def find_setups(
         block.break_index: block
         for block in find_order_blocks(setup, tolerance, sessions=LIQUIDITY_SESSIONS)
     }
+    sweeps = (
+        find_sweeps(setup, tolerance, sessions=LIQUIDITY_SESSIONS) if entry_model == "bos" else []
+    )
     breaks = find_breaks(setup)
     flips = [b for i, b in enumerate(breaks) if i == 0 or b.kind == "choch"]
     gaps = find_gaps(setup)
@@ -77,14 +87,19 @@ def find_setups(
             None,
         )
         taken = day in found or day in skip_days
-        if taken or block is None or flip.direction != bias or not _in_window(known_at):
+        if taken or flip.direction != bias or not _in_window(known_at):
             continue
-        zones = [_Zone(block.low, block.high, False)] + [
-            _Zone(g.low, g.high, True)
-            for g in gaps
-            if g.direction == bias and block.sweep_index <= g.index < flip.index
-        ]
-        trade = _enter(setup, entry, block, flip.index, zones, swings, tick_size)
+        if entry_model == "bos":
+            trade = _enter_at_break(setup, entry, sweeps, flip, known_at, swings, tick_size)
+        elif block is None:
+            continue
+        else:
+            zones = [_Zone(block.low, block.high, False)] + [
+                _Zone(g.low, g.high, True)
+                for g in gaps
+                if g.direction == bias and block.sweep_index <= g.index < flip.index
+            ]
+            trade = _enter(setup, entry, block, flip.index, zones, swings, tick_size)
         if trade:
             found[day] = trade
     return list(found.values())
@@ -107,7 +122,7 @@ def _enter(
     up = block.direction == "up"
     swept = setup[block.sweep_index]
     sweep_extreme = swept.low if up else swept.high
-    stop = sweep_extreme + (-1 if up else 1) * STOP_BUFFER_TICKS * tick_size
+    stop = _stop(swept, up, tick_size)
     move = setup[block.sweep_index : break_index + 1]
     furthest = max(c.high for c in move) if up else min(c.low for c in move)
     known_at = setup[break_index].ts + SETUP_BAR
@@ -122,15 +137,57 @@ def _enter(
             return None
         middle = (sweep_extreme + furthest) / 2
         if any(_signals(bar, zone, up, middle) for zone in zones):
-            fill = entry[i + 1]
-            target = _target(setup, swings, up, fill.open, closed_at)
-            risk = fill.open - stop if up else stop - fill.open
-            if target is None or risk <= 0 or abs(target - fill.open) < MIN_REWARD_TO_RISK * risk:
-                return None
-            end_ts = _end(entry[i + 1 :], up, stop, target)
-            return Setup(block.direction, fill.ts, fill.open, stop, target, end_ts)
+            return _fill(setup, entry[i + 1 :], up, stop, swings, closed_at)
         furthest = max(furthest, bar.high) if up else min(furthest, bar.low)
     return None
+
+
+def _enter_at_break(
+    setup: list[Candle],
+    entry: list[Candle],
+    sweeps: list[Sweep],
+    flip: Break,
+    known_at: datetime,
+    swings: list[Swing],
+    tick_size: float,
+) -> Setup | None:
+    """The next bar's open after the break, if liquidity was swept against it just before."""
+    up = flip.direction == "up"
+    side = "low" if up else "high"
+    before = [s for s in sweeps if s.side == side and 0 <= flip.index - s.index <= SWEEP_LOOKBACK]
+    first = bisect_left(entry, known_at, key=lambda bar: bar.ts)
+    # A hole in the data is not "the next bar".
+    if not before or first == len(entry) or entry[first].ts - known_at >= ENTRY_BAR:
+        return None
+    stop = _stop(setup[max(s.index for s in before)], up, tick_size)
+    return _fill(setup, entry[first:], up, stop, swings, known_at)
+
+
+def _stop(swept: Candle, up: bool, tick_size: float) -> float:
+    """Beyond the sweep's extreme."""
+    return (
+        swept.low - STOP_BUFFER_TICKS * tick_size
+        if up
+        else (swept.high + STOP_BUFFER_TICKS * tick_size)
+    )
+
+
+def _fill(
+    setup: list[Candle],
+    bars: list[Candle],
+    up: bool,
+    stop: float,
+    swings: list[Swing],
+    signal_at: datetime,
+) -> Setup | None:
+    """Enters at the first bar's open, unless the target is missing or under 1R."""
+    price = bars[0].open
+    target = _target(setup, swings, up, price, signal_at)
+    risk = price - stop if up else stop - price
+    if target is None or risk <= 0 or abs(target - price) < MIN_REWARD_TO_RISK * risk:
+        return None
+    direction = "up" if up else "down"
+    return Setup(direction, bars[0].ts, price, stop, target, _end(bars, up, stop, target))
 
 
 def _signals(bar: Candle, zone: _Zone, up: bool, middle: float) -> bool:

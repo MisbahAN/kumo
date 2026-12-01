@@ -9,7 +9,7 @@ from kumo.backtest.instruments import FUTURES, SHARE
 from kumo.data.cached_source import CachedSource
 from kumo.data.candle import Candle, Timeframe
 from kumo.strategy.news_days import NEWS_DAYS
-from kumo.strategy.tjr import find_setups
+from kumo.strategy.tjr import EntryModel, find_setups
 
 router = APIRouter()
 
@@ -50,7 +50,11 @@ def load_history(
 
 @router.get("/setups")
 async def get_setups(
-    request: Request, symbol: str, end: int, skip_news: bool = True
+    request: Request,
+    symbol: str,
+    end: int,
+    skip_news: bool = True,
+    entry_model: EntryModel = "ob_fvg_eq",
 ) -> list[SetupOut]:
     """TJR trades over the intraday history. Historical rules, not advice."""
     daily, setup, entry = load_history(
@@ -58,7 +62,8 @@ async def get_setups(
     )
     # shortcut: setups are only drawn, so an unlisted future gets a share's tick.
     tick = FUTURES.get(symbol, SHARE).tick
-    found = find_setups(daily, setup, entry, tick, NEWS_DAYS if skip_news else ())
+    skipped = NEWS_DAYS if skip_news else ()
+    found = find_setups(daily, setup, entry, tick, skipped, entry_model)
     return [
         SetupOut(
             direction=s.direction,

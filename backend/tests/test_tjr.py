@@ -83,3 +83,15 @@ def test_no_trade_on_a_skipped_news_day() -> None:
 def test_known_news_days() -> None:
     assert {date(2026, 10, 28), date(2026, 11, 6), date(2026, 11, 10)} <= NEWS_DAYS
     assert date(2026, 11, 9) not in NEWS_DAYS
+
+
+def test_at_the_break_enters_the_next_open_without_a_pullback() -> None:
+    entry = at(ENTRY_START, timedelta(minutes=5), *PULLBACK, (105.8, 107, 105.7, 106))
+    assert find_setups(DAILY_UP, SETUP_15M, entry, 0.25, entry_model="bos") == [
+        Setup("up", ENTRY_START, 109, 101.5, 120, None)
+    ]
+
+
+def test_at_the_break_needs_the_next_bar_not_a_later_one() -> None:
+    entry = at(ENTRY_START + timedelta(minutes=10), timedelta(minutes=5), *PULLBACK)
+    assert find_setups(DAILY_UP, SETUP_15M, entry, 0.25, entry_model="bos") == []
