@@ -3,6 +3,8 @@ import SwiftUI
 @main
 struct KumoApp: App {
     @State private var backend = Backend()
+    @State private var dataSaver = DataSaver()
+    @AppStorage(SavedSymbols.key) private var watchlist = SavedSymbols.defaults
     @AppStorage(AppPaths.repoKey) private var repoPath = AppPaths.defaultRepo
 
     var body: some Scene {
@@ -12,6 +14,14 @@ struct KumoApp: App {
                 .preferredColorScheme(.light)
                 .task {
                     await backend.start(repo: URL(filePath: repoPath), database: AppPaths.database)
+                }
+                // Checked hourly, saved when the last save is old enough.
+                .task {
+                    while !Task.isCancelled {
+                        let last = UserDefaults.standard.double(forKey: DataSaver.lastSavedKey)
+                        if DataSaver.isDue(lastSaved: last, now: .now) { await saveData() }
+                        try? await Task.sleep(for: .seconds(3_600))
+                    }
                 }
                 .onReceive(
                     NotificationCenter.default.publisher(
@@ -24,8 +34,14 @@ struct KumoApp: App {
         .commands { PaneCommands() }
 
         Settings {
-            SettingsView(backend: backend)
+            SettingsView(backend: backend, dataSaver: dataSaver) { await saveData() }
                 .preferredColorScheme(.light)
         }
+    }
+
+    private func saveData() async {
+        await dataSaver.save(
+            repo: URL(filePath: repoPath), database: AppPaths.database,
+            symbols: SavedSymbols(stored: watchlist).symbols)
     }
 }

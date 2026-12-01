@@ -1,8 +1,19 @@
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from kumo.data.cache import CandleCache
 from kumo.data.candle import Candle, CandleSource, Timeframe
+
+# How far back the first save of a timeframe reaches; intraday stays inside Yahoo's limits.
+FIRST_FETCH = {
+    Timeframe.M1: timedelta(days=7),
+    Timeframe.M5: timedelta(days=59),
+    Timeframe.M15: timedelta(days=59),
+    Timeframe.H1: timedelta(days=729),
+    Timeframe.D1: timedelta(days=5 * 365),
+    Timeframe.W1: timedelta(days=20 * 365),
+    Timeframe.MO1: timedelta(days=20 * 365),
+}
 
 
 class CachedSource:
@@ -39,10 +50,10 @@ class CachedSource:
         return covered[0] if covered else None
 
     def top_up(self, symbol: str, timeframe: Timeframe) -> None:
-        """Fetch everything since the last covered bar. Run daily."""
+        """Fetch everything since the last covered bar, or the first stretch. Run daily."""
         covered = self._cache.coverage(symbol, timeframe)
-        if covered:
-            self.fetch(symbol, timeframe, covered[0], self._now())
+        start = covered[0] if covered else self._now() - FIRST_FETCH[timeframe]
+        self.fetch(symbol, timeframe, start, self._now())
 
     def _fill(
         self,

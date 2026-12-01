@@ -19,7 +19,7 @@ def open_source(db: str) -> CachedSource:
 
 
 def top_up(source: CachedSource, symbols: list[str]) -> int:
-    """Refresh every timeframe already cached; returns how many failed. 4h comes from 1h."""
+    """Save every timeframe of each symbol; returns how many failed. 4h comes from 1h."""
     failed = 0
     for symbol in symbols:
         for timeframe in Timeframe:
@@ -54,7 +54,7 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     serve_parser = commands.add_parser("serve", help="run the API; prints its port and token")
     serve_parser.add_argument("--exit-on-stdin-close", action="store_true")
-    top_up_parser = commands.add_parser("top-up", help="fetch candles since the last run")
+    top_up_parser = commands.add_parser("top-up", help="save new candles for these symbols")
     for command in (serve_parser, top_up_parser):
         command.add_argument("--db", required=True, help="path of the SQLite candle cache")
     top_up_parser.add_argument("symbols", nargs="+")

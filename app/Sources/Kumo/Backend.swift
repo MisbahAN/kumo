@@ -61,13 +61,17 @@ final class Backend {
         state = .failed(message)
     }
 
+    // Apps opened from Finder don't get the shell's PATH.
+    static func uvPath() -> String? {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        return ["\(home)/.local/bin/uv", "/opt/homebrew/bin/uv", "/usr/local/bin/uv"]
+            .first(where: FileManager.default.isExecutableFile)
+    }
+
     private func launch(repo: URL, database: URL) throws -> (Process, FileHandle) {
         try FileManager.default.createDirectory(
             at: database.deletingLastPathComponent(), withIntermediateDirectories: true)
-        // Apps opened from Finder don't get the shell's PATH.
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        let candidates = ["\(home)/.local/bin/uv", "/opt/homebrew/bin/uv", "/usr/local/bin/uv"]
-        guard let uv = candidates.first(where: FileManager.default.isExecutableFile) else {
+        guard let uv = Self.uvPath() else {
             throw CocoaError(
                 .fileNoSuchFile, userInfo: [NSLocalizedDescriptionKey: "uv is not installed."])
         }
