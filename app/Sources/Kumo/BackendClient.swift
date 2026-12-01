@@ -93,6 +93,19 @@ nonisolated struct BackendClient {
         return String(decoding: try await send(request), as: UTF8.self)
     }
 
+    func backtest(
+        symbol: String, end: Date, settings: BacktestSettings
+    ) async throws -> Backtest {
+        var request = try request(
+            "/backtest",
+            query: [
+                URLQueryItem(name: "symbol", value: symbol),
+                URLQueryItem(name: "end", value: String(Int(end.timeIntervalSince1970))),
+            ] + settings.query)
+        request.timeoutInterval = 180
+        return try Backtest.decode(try await send(request))
+    }
+
     func search(_ query: String) async throws -> [SymbolMatch] {
         let request = try request("/search", query: [URLQueryItem(name: "query", value: query)])
         return try JSONDecoder().decode([SymbolMatch].self, from: try await send(request))
