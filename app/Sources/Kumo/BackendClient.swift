@@ -6,6 +6,15 @@ nonisolated struct Handshake: Decodable, Equatable {
     let token: String
 }
 
+nonisolated struct SymbolMatch: Decodable, Equatable, Identifiable {
+    let symbol: String
+    let name: String
+    let exchange: String
+    let kind: String
+
+    var id: String { symbol }
+}
+
 nonisolated struct BackendClient {
     let handshake: Handshake
 
@@ -54,7 +63,15 @@ nonisolated struct BackendClient {
     private func fetch(
         _ path: String, symbol: String, timeframe: Timeframe, end: Date
     ) async throws -> Data {
-        let request = try rangeRequest(path, symbol: symbol, timeframe: timeframe, end: end)
+        try await send(rangeRequest(path, symbol: symbol, timeframe: timeframe, end: end))
+    }
+
+    func search(_ query: String) async throws -> [SymbolMatch] {
+        let request = try request("/search", query: [URLQueryItem(name: "query", value: query)])
+        return try JSONDecoder().decode([SymbolMatch].self, from: try await send(request))
+    }
+
+    private func send(_ request: URLRequest) async throws -> Data {
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
             throw URLError(.badServerResponse)

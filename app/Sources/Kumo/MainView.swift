@@ -4,26 +4,25 @@ import SwiftUI
 struct MainView: View {
     let backend: Backend
 
-    private let watchlist = ["NVDA", "MU", "ES=F", "NQ=F"]
-    @State private var symbol: String? = "NVDA"
+    @AppStorage("symbol") private var symbol = "NVDA"
     @State private var timeframe = Timeframe.d1
     @AppStorage("showsInspector") private var showsInspector = true
     @AppStorage("showsResults") private var showsResults = false
 
     var body: some View {
         NavigationSplitView {
-            List(watchlist, id: \.self, selection: $symbol) { Text($0) }
+            Watchlist(backend: backend, selection: $symbol)
                 .navigationSplitViewColumnWidth(min: 140, ideal: 180, max: 280)
         } detail: {
             VSplitView {
-                ChartView(backend: backend, symbol: symbol ?? "NVDA", timeframe: timeframe)
+                ChartView(backend: backend, symbol: symbol, timeframe: timeframe)
                     .frame(maxWidth: .infinity, minHeight: 300, maxHeight: .infinity)
                 if showsResults {
                     ContentUnavailableView("No backtest results", systemImage: "tablecells")
                         .frame(maxWidth: .infinity, minHeight: 120, idealHeight: 220)
                 }
             }
-            .navigationTitle(symbol ?? "kumo")
+            .navigationTitle(symbol)
             .toolbar {
                 ToolbarItem {
                     Picker("Timeframe", selection: $timeframe) {
