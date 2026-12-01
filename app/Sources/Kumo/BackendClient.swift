@@ -83,7 +83,7 @@ nonisolated struct BackendClient {
 
     /// Raw JSON, like overlays. The first call downloads 5m, 15m and daily history.
     func setups(
-        symbol: String, end: Date, skipsNews: Bool, entry: EntryModel
+        symbol: String, end: Date, skipsNews: Bool, entry: EntryModel, rules: StrategyRules
     ) async throws -> String {
         var request = try request(
             "/setups",
@@ -92,7 +92,7 @@ nonisolated struct BackendClient {
                 URLQueryItem(name: "end", value: String(Int(end.timeIntervalSince1970))),
                 URLQueryItem(name: "skip_news", value: "\(skipsNews)"),
                 URLQueryItem(name: "entry_model", value: entry.rawValue),
-            ])
+            ] + rules.query)
         request.timeoutInterval = 180
         return String(decoding: try await send(request), as: UTF8.self)
     }

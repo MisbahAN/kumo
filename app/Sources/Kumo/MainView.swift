@@ -25,7 +25,7 @@ struct MainView: View {
             .frame(minHeight: 300, maxHeight: .infinity)
             if showsResults {
                 BacktestPanel(backend: backend, symbol: symbol)
-                    .frame(maxWidth: .infinity, minHeight: 210, idealHeight: 240)
+                    .frame(maxWidth: .infinity, minHeight: 280, idealHeight: 290)
             }
         }
         .toolbar(removing: .title)

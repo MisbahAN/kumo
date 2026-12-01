@@ -15,6 +15,8 @@ struct BacktestPanel: View {
     @AppStorage("backtestSlippage") private var slippageTicks = 1.0
     @AppStorage(BacktestPanel.skipsNewsKey) private var skipsNews = true
     @AppStorage(EntryModel.key) private var entry = EntryModel.pullback
+    @AppStorage(StrategyRules.key) private var rules = StrategyRules()
+    @State private var isEditingRules = false
     @AppStorage(Overlay.key) private var overlays = Overlay.defaults
 
     @State private var result: Backtest?
@@ -61,6 +63,12 @@ struct BacktestPanel: View {
                 }
                 .labelsHidden()
                 .help("Wait for price to come back to a zone, or enter right after the break")
+            }
+            Button(rules == StrategyRules() ? "Rules: TJR…" : "Rules: changed…") {
+                isEditingRules = true
+            }
+            .popover(isPresented: $isEditingRules) {
+                StrategyEditor().frame(width: 340, height: 400)
             }
             Toggle("Skip news days", isOn: $skipsNews)
                 .toggleStyle(.checkbox)
@@ -203,7 +211,7 @@ struct BacktestPanel: View {
                 settings: BacktestSettings(
                     balance: balance, riskPercent: riskPercent, commission: commission,
                     slippageTicks: slippageTicks, skipsNews: skipsNews,
-                    entry: entry))
+                    entry: entry, rules: rules))
             // The symbol may have changed while waiting.
             guard asked == symbol else { return }
             result = found
