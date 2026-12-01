@@ -1,0 +1,37 @@
+import JavaScriptCore
+import Testing
+
+@testable import Kumo
+
+@MainActor
+struct OverlayTests {
+    private let data = """
+        {"gaps":[{"ts":60,"direction":"up","low":1,"high":3,"unfilled_low":1,"unfilled_high":2,
+        "dead_ts":null}],"order_blocks":[],"swings":[],"breaks":[],"sweeps":[],
+        "equilibria":[{"ts":60,"price":5},{"ts":120,"price":6}],"sessions":[]}
+        """
+
+    private func shapes(_ names: [String]) throws -> [[String: Any]] {
+        let context = try #require(JSContext())
+        context.evaluateScript(try ChartPage.overlaysScript())
+        // A Swift string array prints as a valid JavaScript array.
+        let call = "overlayShapes(\(data), \(names))"
+        return try #require(context.evaluateScript(call)?.toArray() as? [[String: Any]])
+    }
+
+    @Test func liveGapShowsOnlyItsUnfilledPart() throws {
+        let gap = try #require(try shapes(["gaps"]).first)
+        #expect(gap["top"] as? Int == 2)
+        #expect(gap["to"] is NSNull)
+    }
+
+    @Test func equilibriumHoldsUntilTheNext() throws {
+        let lines = try shapes(["equilibrium"])
+        #expect(lines.count == 2)
+        #expect(lines.first?["to"] as? Int == 120)
+    }
+
+    @Test func disabledOverlaysDrawNothing() throws {
+        #expect(try shapes([]).isEmpty)
+    }
+}

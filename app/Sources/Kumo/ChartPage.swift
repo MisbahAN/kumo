@@ -5,7 +5,13 @@ enum ChartPage {
     static func html() throws -> String {
         let page = try text("chart", "html")
         return page.replacingOccurrences(
-            of: "/*LIBRARY*/", with: try text("lightweight-charts", "js"))
+            of: "/*LIBRARY*/", with: try text("lightweight-charts", "js")
+        )
+        .replacingOccurrences(of: "/*OVERLAYS*/", with: try overlaysScript())
+    }
+
+    static func overlaysScript() throws -> String {
+        try text("overlays", "js")
     }
 
     private static func text(_ name: String, _ type: String) throws -> String {

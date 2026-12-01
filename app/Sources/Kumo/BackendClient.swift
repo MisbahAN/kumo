@@ -22,10 +22,13 @@ nonisolated struct BackendClient {
         return request
     }
 
-    func candlesRequest(symbol: String, timeframe: Timeframe, end: Date) throws -> URLRequest {
+    /// `/candles` and `/overlays` take the same range, so their bar times line up.
+    func rangeRequest(
+        _ path: String, symbol: String, timeframe: Timeframe, end: Date
+    ) throws -> URLRequest {
         let start = end.addingTimeInterval(-timeframe.lookback)
         var request = try request(
-            "/candles",
+            path,
             query: [
                 URLQueryItem(name: "symbol", value: symbol),
                 URLQueryItem(name: "timeframe", value: timeframe.rawValue),
@@ -38,12 +41,25 @@ nonisolated struct BackendClient {
     }
 
     func candles(symbol: String, timeframe: Timeframe, end: Date) async throws -> [Candle] {
-        let request = try candlesRequest(symbol: symbol, timeframe: timeframe, end: end)
+        let data = try await fetch("/candles", symbol: symbol, timeframe: timeframe, end: end)
+        return try JSONDecoder().decode([Candle].self, from: data)
+    }
+
+    /// Raw JSON: the chart page reads it directly.
+    func overlays(symbol: String, timeframe: Timeframe, end: Date) async throws -> String {
+        let data = try await fetch("/overlays", symbol: symbol, timeframe: timeframe, end: end)
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private func fetch(
+        _ path: String, symbol: String, timeframe: Timeframe, end: Date
+    ) async throws -> Data {
+        let request = try rangeRequest(path, symbol: symbol, timeframe: timeframe, end: end)
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
             throw URLError(.badServerResponse)
         }
-        return try JSONDecoder().decode([Candle].self, from: data)
+        return data
     }
 
     func checkHealth() async throws {

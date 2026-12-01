@@ -8,6 +8,7 @@ struct ChartView: View {
     let timeframe: Timeframe
 
     @AppStorage(CandleColors.key) private var colors = CandleColors.greenRed
+    @AppStorage(Overlay.key) private var enabledOverlays = Overlay.defaults
     @State private var page = WebPage()
     @State private var isPageReady = false
     /// Shown over the chart; nil once candles are drawn.
@@ -44,12 +45,14 @@ struct ChartView: View {
                 await loadCandles()
             }
             .onChange(of: colors) { Task { await applyColors() } }
+            .onChange(of: enabledOverlays) { Task { await applyOverlayChoice() } }
     }
 
     private func loadPage() async {
         do {
             for try await _ in page.load(html: try ChartPage.html()) {}
             await applyColors()
+            await applyOverlayChoice()
             isPageReady = true
         } catch {
             message = error.localizedDescription
@@ -65,11 +68,21 @@ struct ChartView: View {
         }
     }
 
+    private func applyOverlayChoice() async {
+        do {
+            _ = try await page.callJavaScript(
+                "setEnabled(names)", arguments: ["names": Overlay.names(in: enabledOverlays)])
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
     private func loadCandles() async {
         guard let client, isPageReady else { return }
         message = "Loading \(symbol)…"
         do {
-            let candles = try await client.candles(symbol: symbol, timeframe: timeframe, end: .now)
+            let end = Date.now
+            let candles = try await client.candles(symbol: symbol, timeframe: timeframe, end: end)
             // A newer selection cancels this load; its bars must not win.
             try Task.checkCancellation()
             guard !candles.isEmpty else {
@@ -81,6 +94,12 @@ struct ChartView: View {
                 "show(candles, intraday)",
                 arguments: ["candles": json, "intraday": timeframe.isIntraday])
             message = nil
+            // Drawn after the candles, which should not wait for the detectors.
+            let overlays = try await client.overlays(
+                symbol: symbol, timeframe: timeframe, end: end)
+            try Task.checkCancellation()
+            _ = try await page.callJavaScript(
+                "setOverlays(json)", arguments: ["json": overlays])
         } catch {
             if !Task.isCancelled { message = error.localizedDescription }
         }
