@@ -99,8 +99,8 @@
 
   function drawShapes({ context, mediaSize }, front) {
     const x = (ts) => chart.timeScale().timeToCoordinate(toNewYork(ts));
-    // Trades are timed on 5m bars, so find the bar on screen that holds that moment.
-    const holding = (ts) => {
+    // Trades are timed on 5m bars: place them as far into the bar on screen as they fall.
+    const within = (ts) => {
       const data = series.data(), time = toNewYork(ts);
       if (!data.length || time < data[0].time) return null;
       let low = 0, high = data.length - 1;
@@ -109,7 +109,12 @@
         if (data[middle].time <= time) low = middle;
         else high = middle - 1;
       }
-      return chart.timeScale().timeToCoordinate(data[low].time);
+      const length = low + 1 < data.length ? data[low + 1].time - data[low].time
+        : data[low].time - data[low - 1]?.time || 1;
+      const spacing = chart.timeScale().options().barSpacing;
+      const center = chart.timeScale().timeToCoordinate(data[low].time);
+      if (center === null) return null;
+      return center + spacing * (Math.min((time - data[low].time) / length, 1) - 0.5);
     };
     context.font = "10px -apple-system";
     // The region whose past zones are showing.
@@ -122,13 +127,13 @@
       }
     }
     for (const s of shapes) {
-      const at = s.snap ? holding : x;
+      const at = s.snap ? within : x;
       let left = at(s.from), right = s.to === null ? mediaSize.width : at(s.to);
       const top = series.priceToCoordinate(s.top), bottom = series.priceToCoordinate(s.bottom);
       if (left === null || right === null || top === null || bottom === null) continue;
       if (right < -40 || left > mediaSize.width) continue;
       context.fillStyle = context.strokeStyle = s.color;
-      if (s.kind === "box") {
+      if (s.kind === "box" && !s.snap) {
         // Times point at a candle's middle; a zone covers its candles edge to edge.
         const half = chart.timeScale().options().barSpacing / 2;
         left -= half;
@@ -186,7 +191,7 @@
       const shown = setups.filter((s) => within(s.entry_ts, range)
         || (reveal !== null && within(s.entry_ts, reveal)));
       shapes = shapes.concat(setupShapes(shown, {
-        takeProfit: colors.takeProfit ?? "#00bcd4", stopLoss: colors.stopLoss ?? "#787b86",
+        takeProfit: colors.takeProfit ?? "#089981", stopLoss: colors.stopLoss ?? "#f23645",
       }));
     }
     redraw();
@@ -285,7 +290,16 @@
     refreshShapes();
   }
 
-  function show(candles, intraday) {
+  // The middle of the view as a timestamp, or null while the newest candle is on screen.
+  function viewedMiddle() {
+    const view = chart.timeScale().getVisibleLogicalRange();
+    if (!view || !barTimes.length || view.to >= barTimes.length - 1) return null;
+    const middle = Math.round((view.from + view.to) / 2);
+    return barTimes[Math.min(Math.max(middle, 0), barTimes.length - 1)];
+  }
+
+  function show(candles, intraday, keepPlace) {
+    const stayAt = keepPlace ? viewedMiddle() : null;
     overlays = null;
     setups = [];
     clearReveal();
@@ -297,7 +311,15 @@
     series.setData(bars);
     barTimes = bars.map((bar) => bar.ts);
     chart.priceScale("right").applyOptions({ autoScale: true });
-    chart.timeScale().setVisibleLogicalRange({ from: bars.length - 150, to: bars.length + 5 });
+    let from = bars.length - 150, to = bars.length + 5;
+    if (stayAt !== null) {
+      // The same dates on the new bars; the oldest ones if this timeframe starts later.
+      const found = barTimes.findIndex((ts) => ts >= stayAt);
+      const at = found < 0 ? bars.length - 1 : found;
+      from = Math.max(at - 75, -5);
+      to = from + 150;
+    }
+    chart.timeScale().setVisibleLogicalRange({ from, to });
   }
 
   function setColors([upColor, downColor, borderUpColor, borderDownColor, wickUpColor, wickDownColor]) {

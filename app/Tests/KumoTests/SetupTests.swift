@@ -12,11 +12,17 @@ struct SetupTests {
             setupShapes(
               [{direction:'down', entry_ts:60, entry:100, stop:105, target:90, end_ts:null}],
               {takeProfit:'#111111', stopLoss:'#222222'}
-            ).map((s) => [s.text, s.bottom, s.top, s.color].join(' ')).join('|')
+            ).map((s) => [s.kind, s.text, s.bottom, s.top, s.color].join(' ')).join('|')
             """
         #expect(
             context.evaluateScript(call)?.toString()
-                == "Short TP 2.0R 90 100 #111111|SL 100 105 #222222")
+                == "box TP 2.0R 90 100 #111111|box SL 100 105 #222222|"
+                + "line Short entry 100 100 #131722")
+    }
+
+    @Test func tradesAreGreenAndRedByDefault() {
+        #expect(OverlayColors().nameToHex["takeProfit"] == "#089981")
+        #expect(OverlayColors().nameToHex["stopLoss"] == "#f23645")
     }
 
     @Test func colorsSurviveStorage() {

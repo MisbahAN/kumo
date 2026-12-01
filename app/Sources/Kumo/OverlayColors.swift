@@ -22,8 +22,9 @@ struct OverlayColors: Equatable, RawRepresentable {
 
         var defaultHex: String {
             switch self {
-            case .takeProfit, .gaps: "#00bcd4"
-            case .stopLoss: "#787b86"
+            case .takeProfit: "#089981"
+            case .stopLoss: "#f23645"
+            case .gaps: "#00bcd4"
             case .orderBlocks: "#ff9800"
             case .sweeps: "#7e57c2"
             }
