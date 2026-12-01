@@ -328,6 +328,69 @@
         }
       }
     },
+    "/setups": {
+      "get": {
+        "summary": "Get Setups",
+        "description": "TJR trades over the last 59 days. Historical rules, not advice; news days not filtered.",
+        "operationId": "get_setups_setups_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "End"
+            }
+          },
+          {
+            "name": "x-kumo-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Kumo-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SetupOut"
+                  },
+                  "title": "Response Get Setups Setups Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -724,6 +787,55 @@
           "low"
         ],
         "title": "SessionOut"
+      },
+      "SetupOut": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction"
+          },
+          "entry_ts": {
+            "type": "integer",
+            "title": "Entry Ts"
+          },
+          "entry": {
+            "type": "number",
+            "title": "Entry"
+          },
+          "stop": {
+            "type": "number",
+            "title": "Stop"
+          },
+          "target": {
+            "type": "number",
+            "title": "Target"
+          },
+          "end_ts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Ts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction",
+          "entry_ts",
+          "entry",
+          "stop",
+          "target",
+          "end_ts"
+        ],
+        "title": "SetupOut"
       },
       "SweepOut": {
         "properties": {

@@ -1,6 +1,7 @@
 from typing import Literal, NamedTuple
 
 from kumo.data.candle import Candle
+from kumo.detectors.sessions import SESSIONS, Session
 from kumo.detectors.structure import find_breaks
 from kumo.detectors.sweeps import find_sweeps
 from kumo.detectors.swings import SwingRule
@@ -22,6 +23,7 @@ def find_order_blocks(
     strength: int = 2,
     lookback: int = 10,
     zone: Literal["leg", "wick_to_body"] = "leg",
+    sessions: tuple[Session, ...] = SESSIONS,
 ) -> list[OrderBlock]:
     """TJR's order block: the leg that ran into the liquidity swept before a break.
 
@@ -31,7 +33,7 @@ def find_order_blocks(
     `"wick_to_body"` boxes only the run's extreme candle, from its wick to where its
     body starts. A sweep gives one block, even if several breaks follow it.
     """
-    sweeps = find_sweeps(candles, tolerance, rule, strength)
+    sweeps = find_sweeps(candles, tolerance, rule, strength, sessions)
     blocks = []
     used = set()
     for found in find_breaks(candles, rule, strength):
