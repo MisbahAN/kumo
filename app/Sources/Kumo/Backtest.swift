@@ -41,6 +41,7 @@ nonisolated struct Backtest: Decodable, Equatable {
     let outOfSample: Summary
     let trades: [Trade]
     let tooSmall: Int
+    let balanceNeeded: Double?
     let stillOpen: Int
     let newsUnchecked: Bool
 

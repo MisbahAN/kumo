@@ -44,7 +44,9 @@ def test_short_loses_when_price_rises() -> None:
 def test_unaffordable_and_open_trades_are_counted_not_traded() -> None:
     es = Instrument(0.25, 50)  # a 10 point stop costs $500 a contract
     bars = candles((100, 101, 99.5, 100))
-    assert simulate([long_at(0, stop=90, target=130)], bars, ACCOUNT, es).too_small == 1
+    skipped = simulate([long_at(0, stop=90, target=130)], bars, ACCOUNT, es)
+    assert skipped.too_small == 1
+    assert skipped.balance_needed == pytest.approx(10.25 * 50 * 100)  # 1% must cover one
     assert simulate([long_at(0)], bars, ACCOUNT, SHARE).still_open == 1
 
 

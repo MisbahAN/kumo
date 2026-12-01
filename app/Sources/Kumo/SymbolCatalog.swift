@@ -17,6 +17,8 @@ enum SymbolCatalog {
         match("QQQ", "Invesco QQQ Trust", "NASDAQ", "ETF"),
         match("ES=F", "E-mini S&P 500 Futures", "CME", "Futures"),
         match("NQ=F", "E-mini Nasdaq 100 Futures", "CME", "Futures"),
+        match("MES=F", "Micro E-mini S&P 500 Futures", "CME", "Futures"),
+        match("MNQ=F", "Micro E-mini Nasdaq 100 Futures", "CME", "Futures"),
         match("YM=F", "E-mini Dow Futures", "CBOT", "Futures"),
         match("RTY=F", "E-mini Russell 2000 Futures", "CME", "Futures"),
         match("GC=F", "Gold Futures", "COMEX", "Futures"),

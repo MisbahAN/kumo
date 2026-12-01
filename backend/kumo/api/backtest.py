@@ -52,6 +52,7 @@ class BacktestOut(BaseModel):
     out_of_sample: SummaryOut
     trades: list[TradeOut]
     too_small: int
+    balance_needed: float | None
     still_open: int
     news_unchecked: bool  # the tested range runs past the news calendar
 
@@ -97,6 +98,7 @@ async def get_backtest(
             for t in result.trades
         ],
         too_small=result.too_small,
+        balance_needed=result.balance_needed,
         still_open=result.still_open,
         news_unchecked=bool(
             skip_news and entry and entry[-1].ts.astimezone(NEW_YORK).date() > COVERED_THROUGH

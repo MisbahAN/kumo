@@ -34,6 +34,7 @@ class Result(NamedTuple):
     trades: list[Trade]
     too_small: int  # setups where the risk budget bought less than one unit
     still_open: int
+    balance_needed: float | None  # would have afforded every skipped setup
 
 
 def simulate(
@@ -49,6 +50,7 @@ def simulate(
     slip = account.slippage_ticks * contract.tick
     trades: list[Trade] = []
     too_small = still_open = 0
+    needed: list[float] = []
     for setup in sorted(setups, key=lambda s: s.entry_ts):
         long = setup.direction == "up"
         sign = 1 if long else -1
@@ -57,6 +59,7 @@ def simulate(
         size = floor(balance * account.risk_pct / 100 / risk_per_unit) if risk_per_unit else 0
         if size < 1:
             too_small += 1
+            needed.append(risk_per_unit * 100 / account.risk_pct)
             continue
         found = _exit(bars[bisect_left(times, setup.entry_ts) :], long, setup.stop, setup.target)
         if found is None:
@@ -80,7 +83,7 @@ def simulate(
                 pnl / (risk_per_unit * size),
             )
         )
-    return Result(trades, too_small, still_open)
+    return Result(trades, too_small, still_open, max(needed, default=None))
 
 
 def _exit(bars: list[Candle], long: bool, stop: float, target: float):
