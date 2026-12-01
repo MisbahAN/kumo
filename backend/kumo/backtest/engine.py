@@ -57,6 +57,9 @@ def simulate(
         entry = setup.entry + sign * slip
         risk_per_unit = abs(entry - setup.stop) * contract.point_value
         size = floor(balance * account.risk_pct / 100 / risk_per_unit) if risk_per_unit else 0
+        if contract.paid_in_full:
+            # No borrowing: a tight stop must not buy more than the account holds.
+            size = min(size, floor(balance / entry))
         if size < 1:
             too_small += 1
             needed.append(risk_per_unit * 100 / account.risk_pct)
