@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="788" viewBox="0 0 1200 788" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>How kumo fits together</title>
+<defs>
+<marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa0ae"/></marker>
+<filter id="soft" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#131722" flood-opacity="0.07"/></filter>
+</defs>
+<rect width="1200" height="788" rx="26" fill="#fbfbfd"/>
+<rect x="32" y="32" width="1136" height="214" rx="22" fill="#eef3ff" stroke="#d6e0ff" />
+<text x="56" y="68" font-size="19" fill="#131722" font-weight="700" text-anchor="start">Mac app</text>
+<text x="142" y="68" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">SwiftUI · macOS 26</text>
+<rect x="56" y="88" width="336" height="134" rx="14" fill="#fff" stroke="#e3e5ec" filter="url(#soft)"/>
+<rect x="74" y="106" width="26" height="5" rx="2.5" fill="#2962ff"/>
+<text x="74" y="136" font-size="16" fill="#131722" font-weight="600" text-anchor="start">Window and panels</text>
+<text x="74" y="160" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Watchlist, symbol search, overlay picker</text>
+<text x="74" y="179" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Backtest and sentiment results</text>
+<text x="74" y="198" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Settings and keyboard shortcuts</text>
+<rect x="432" y="88" width="336" height="134" rx="14" fill="#fff" stroke="#e3e5ec" filter="url(#soft)"/>
+<rect x="450" y="106" width="26" height="5" rx="2.5" fill="#00a6b8"/>
+<text x="450" y="136" font-size="16" fill="#131722" font-weight="600" text-anchor="start">Chart</text>
+<text x="450" y="160" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Lightweight Charts inside WebKit</text>
+<text x="450" y="179" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Overlays, sessions, trade boxes</text>
+<text x="450" y="198" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Drawing tools and their styling</text>
+<rect x="808" y="88" width="336" height="134" rx="14" fill="#fff" stroke="#e3e5ec" filter="url(#soft)"/>
+<rect x="826" y="106" width="26" height="5" rx="2.5" fill="#7e57c2"/>
+<text x="826" y="136" font-size="16" fill="#131722" font-weight="600" text-anchor="start">Kept on your Mac</text>
+<text x="826" y="160" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Watchlist and colours</text>
+<text x="826" y="179" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Drawings, one set per symbol</text>
+<text x="826" y="198" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Strategy rules</text>
+<path d="M392 155 H430" fill="none" stroke="#9aa0ae" stroke-width="1.6"  marker-start="url(#head)" marker-end="url(#head)"/>
+<path d="M600 248 V318" fill="none" stroke="#2962ff" stroke-width="1.6"  marker-start="url(#head)" marker-end="url(#head)"/>
+<rect x="622" y="264" width="330" height="38" rx="19" fill="#fff" stroke="#d6e0ff" />
+<text x="787" y="288" font-size="13" fill="#2962ff" font-weight="600" text-anchor="middle">localhost only · random port · fresh token</text>
+<rect x="32" y="320" width="1136" height="276" rx="22" fill="#eefaf7" stroke="#cdeee6" />
+<text x="56" y="356" font-size="19" fill="#131722" font-weight="700" text-anchor="start">Backend</text>
+<text x="140" y="356" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Python · started and stopped by the app</text>
+<rect x="56" y="376" width="1088" height="46" rx="12" fill="#131722" stroke="#131722" />
+<text x="600" y="405" font-size="14" fill="#fff" font-weight="600" text-anchor="middle">FastAPI:   candles  ·  overlays  ·  setups  ·  backtest  ·  search  ·  sentiment</text>
+<rect x="56" y="446" width="245" height="126" rx="14" fill="#fff" stroke="#e3e5ec" filter="url(#soft)"/>
+<rect x="74" y="464" width="26" height="5" rx="2.5" fill="#00a6b8"/>
+<text x="74" y="494" font-size="16" fill="#131722" font-weight="600" text-anchor="start">Data</text>
+<text x="74" y="518" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Fetch only what is missing</text>
+<text x="74" y="537" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Resample to 4h</text>
+<text x="74" y="556" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Save history while open</text>
+<rect x="337" y="446" width="245" height="126" rx="14" fill="#fff" stroke="#e3e5ec" filter="url(#soft)"/>
+<rect x="355" y="464" width="26" height="5" rx="2.5" fill="#f57c00"/>
+<text x="355" y="494" font-size="16" fill="#131722" font-weight="600" text-anchor="start">Detectors</text>
+<text x="355" y="518" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Gaps, order blocks, swings</text>
+<text x="355" y="537" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Structure, sweeps</text>
+<text x="355" y="556" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Equilibrium, sessions</text>
+<rect x="618" y="446" width="245" height="126" rx="14" fill="#fff" stroke="#e3e5ec" filter="url(#soft)"/>
+<rect x="636" y="464" width="26" height="5" rx="2.5" fill="#089981"/>
+<text x="636" y="494" font-size="16" fill="#131722" font-weight="600" text-anchor="start">TJR strategy</text>
+<text x="636" y="518" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Entries, stops, targets</text>
+<text x="636" y="537" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Skips news days</text>
+<text x="636" y="556" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Rules you can change</text>
+<rect x="899" y="446" width="245" height="126" rx="14" fill="#fff" stroke="#e3e5ec" filter="url(#soft)"/>
+<rect x="917" y="464" width="26" height="5" rx="2.5" fill="#2962ff"/>
+<text x="917" y="494" font-size="16" fill="#131722" font-weight="600" text-anchor="start">Backtest</text>
+<text x="917" y="518" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Costs and position size</text>
+<text x="917" y="537" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">In and out of sample</text>
+<text x="917" y="556" font-size="13" fill="#6b7080" font-weight="400" text-anchor="start">Statistics and equity</text>
+<path d="M304 509 H334" fill="none" stroke="#9aa0ae" stroke-width="1.6"   marker-end="url(#head)"/>
+<path d="M585 509 H615" fill="none" stroke="#9aa0ae" stroke-width="1.6"   marker-end="url(#head)"/>
+<path d="M866 509 H896" fill="none" stroke="#9aa0ae" stroke-width="1.6"   marker-end="url(#head)"/>
+<path d="M178 574 V650" fill="none" stroke="#9aa0ae" stroke-width="1.6"  marker-start="url(#head)" marker-end="url(#head)"/>
+<rect x="56" y="652" width="245" height="84" rx="14" fill="#fff" stroke="#e3e5ec" filter="url(#soft)"/>
+<text x="178" y="688" font-size="16" fill="#131722" font-weight="600" text-anchor="middle">SQLite cache</text>
+<text x="178" y="712" font-size="13" fill="#6b7080" font-weight="400" text-anchor="middle">candles and news tone</text>
+<rect x="390" y="652" width="232" height="84" rx="14" fill="#fff" stroke="#c7cad4" stroke-dasharray="6 5"/>
+<text x="506.0" y="688" font-size="16" fill="#131722" font-weight="600" text-anchor="middle">Yahoo Finance</text>
+<text x="506.0" y="712" font-size="13" fill="#6b7080" font-weight="400" text-anchor="middle">prices and symbol search</text>
+<rect x="650" y="652" width="232" height="84" rx="14" fill="#fff" stroke="#c7cad4" stroke-dasharray="6 5"/>
+<text x="766.0" y="688" font-size="16" fill="#131722" font-weight="600" text-anchor="middle">GDELT</text>
+<text x="766.0" y="712" font-size="13" fill="#6b7080" font-weight="400" text-anchor="middle">news tone per day</text>
+<rect x="912" y="652" width="232" height="84" rx="14" fill="#fff" stroke="#c7cad4" stroke-dasharray="6 5"/>
+<text x="1028.0" y="688" font-size="16" fill="#131722" font-weight="600" text-anchor="middle">Elbstream</text>
+<text x="1028.0" y="712" font-size="13" fill="#6b7080" font-weight="400" text-anchor="middle">logos, loaded by the app</text>
+<path d="M506 650 C506 622 240 640 240 576" fill="none" stroke="#9aa0ae" stroke-width="1.6" stroke-dasharray="5 5"  marker-end="url(#head)"/>
+<path d="M766 650 C766 612 272 646 272 576" fill="none" stroke="#9aa0ae" stroke-width="1.6" stroke-dasharray="5 5"  marker-end="url(#head)"/>
+<path d="M1144 694 H1184 V155 H1147" fill="none" stroke="#9aa0ae" stroke-width="1.6" stroke-dasharray="5 5"  marker-end="url(#head)"/>
+<text x="600" y="766" font-size="13" fill="#6b7080" font-weight="400" text-anchor="middle">Solid boxes run on your Mac. Dashed boxes are free public services. No accounts, no keys, no live trading.</text>
+</svg>
