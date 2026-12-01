@@ -8,10 +8,16 @@ enum ChartPage {
             of: "/*LIBRARY*/", with: try text("lightweight-charts", "js")
         )
         .replacingOccurrences(of: "/*OVERLAYS*/", with: try overlaysScript())
+        .replacingOccurrences(of: "/*DRAWING_LIBRARY*/", with: try drawingLibrary())
+        .replacingOccurrences(of: "/*DRAWINGS*/", with: try text("drawings", "js"))
     }
 
     static func overlaysScript() throws -> String {
         try text("overlays", "js")
+    }
+
+    static func drawingLibrary() throws -> String {
+        try text("lightweight-charts-drawing", "js")
     }
 
     private static func text(_ name: String, _ type: String) throws -> String {
