@@ -9,7 +9,8 @@ struct OverlayTests {
     private let data = """
         {"gaps":[{"ts":60,"direction":"up","low":1,"high":3,"unfilled_low":1,"unfilled_high":2,
         "dead_ts":null}],"order_blocks":[],"swings":[],"breaks":[],"sweeps":[],
-        "equilibria":[{"ts":60,"price":5},{"ts":120,"price":6}],"sessions":[]}
+        "equilibria":[{"ts":60,"direction":"up","low":2,"high":8,"price":5},
+        {"ts":120,"direction":"up","low":2,"high":10,"price":6}],"sessions":[]}
         """
 
     private func shapes(_ names: [String]) throws -> [[String: Any]] {
@@ -26,17 +27,18 @@ struct OverlayTests {
         #expect(gap["to"] is NSNull)
     }
 
-    @Test func equilibriumHoldsUntilTheNext() throws {
+    @Test func equilibriumShowsOnlyTheCurrentRange() throws {
         let lines = try shapes(["equilibrium"])
-        #expect(lines.count == 2)
-        #expect(lines.first?["to"] as? Int == 120)
+        #expect(lines.map { $0["top"] as? Int } == [2, 6, 10])
+        #expect(lines.map { $0["from"] as? Int } == [60, 60, 60])
+        #expect(lines.map { $0["text"] as? String } == ["0%", "50%", "100%"])
     }
 
     @Test func rangeHidesOverlaysThatStartOutsideIt() throws {
         let context = try #require(JSContext())
         context.evaluateScript(try ChartPage.overlaysScript())
         let call = "overlayShapes(\(data), ['equilibrium'], { from: 100, to: null }).length"
-        #expect(context.evaluateScript(call)?.toInt32() == 1)
+        #expect(context.evaluateScript(call)?.toInt32() == 0)
     }
 
     @Test func customRangeCoversWholeDays() throws {

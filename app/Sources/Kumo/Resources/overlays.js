@@ -40,17 +40,23 @@ function overlayShapes(data, enabled, range = {}) {
     for (const b of data.breaks) {
       line(b.swing_ts, b.ts, b.level, tone(b.direction), b.kind === "bos" ? "BOS" : "CHoCH");
     }
-    for (const s of data.swings) {
-      mark(s.ts, s.price, muted, "•", s.kind === "high");
-    }
   }
   if (on("sweeps")) {
     for (const s of data.sweeps) mark(s.ts, s.level, "#2962ff", "sweep", s.side === "high");
   }
-  if (on("equilibrium")) {
-    // Each one holds until the next.
-    data.equilibria.forEach((e, i) =>
-      line(e.ts, data.equilibria[i + 1]?.ts ?? null, e.price, "#7e57c2", ""));
+  const last = on("equilibrium") ? data.equilibria.at(-1) : undefined;
+  if (last) {
+    // Only the current range. Its records share the swept extreme it is measured from.
+    const anchor = last.direction === "up" ? "low" : "high";
+    const start = data.equilibria.find(
+      (e) => e.direction === last.direction && e[anchor] === last[anchor]).ts;
+    for (const [price, text, dash] of [
+      [last.low, "0%", [6, 4]], [last.price, "50%", [1.5, 3]], [last.high, "100%", [6, 4]],
+    ]) {
+      shapes.push({
+        kind: "line", from: start, to: null, top: price, bottom: price, color: "#000", text, dash,
+      });
+    }
   }
   return shapes.filter((s) => inRange(s.from));
 }
