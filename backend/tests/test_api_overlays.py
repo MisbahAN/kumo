@@ -34,6 +34,7 @@ def test_gap_is_anchored_to_its_middle_bar_in_unix_seconds() -> None:
     assert overlays["gaps"] == [
         {
             "ts": middle,
+            "first_ts": middle - 3600,
             "direction": "up",
             "low": 10,
             "high": 12,
