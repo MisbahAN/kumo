@@ -244,11 +244,9 @@
             "in": "query",
             "required": false,
             "schema": {
-              "enum": [
-                2,
-                3
-              ],
               "type": "integer",
+              "maximum": 3,
+              "minimum": 2,
               "default": 3,
               "title": "Gap Candles"
             }

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel
 
 from kumo.api.candles import load_candles
@@ -116,7 +116,7 @@ async def get_overlays(
     end: int,
     equal_tolerance_pct: float = 0.05,
     swing_rule: SwingRule = "two_candle",
-    gap_candles: Literal[2, 3] = 3,
+    gap_candles: int = Query(3, ge=2, le=3),
 ) -> Overlays:
     """All Smart Money overlays for the range; the app toggles them.
 
