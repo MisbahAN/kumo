@@ -26,7 +26,7 @@ struct CandlesTests {
         let request = try client.rangeRequest("/candles", symbol: "ES=F", timeframe: .m1, end: end)
         #expect(
             request.url?.absoluteString
-                == "http://127.0.0.1:51234/candles?symbol=ES%3DF&timeframe=1m&start=395200&end=1000000"
+                == "http://127.0.0.1:51234/candles?symbol=ES%3DF&timeframe=1m&start=395200&end=1000000&include_saved=true"
         )
     }
 
