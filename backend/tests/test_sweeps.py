@@ -14,14 +14,14 @@ LEAD_IN = [(11, 9)] * 7 + [(12, 9), (15, 10), (13, 8)]
 def test_session_high_wick_sweep() -> None:
     bars = candles(*LEAD_IN, (12, 16, 11, 14))
     assert find_sweeps(bars, tolerance=0, sessions=LONDON, rule="fractal", swing_levels=False) == [
-        Sweep(10, "high", 15, "london")
+        Sweep(10, "high", 15, "london", 8)
     ]
 
 
 def test_session_low_wick_sweep() -> None:
     bars = candles(*LEAD_IN, (12, 13, 7, 9))
     assert find_sweeps(bars, tolerance=0, sessions=LONDON, rule="fractal", swing_levels=False) == [
-        Sweep(10, "low", 8, "london")
+        Sweep(10, "low", 8, "london", 9)
     ]
 
 
@@ -53,7 +53,7 @@ EQUAL_HIGHS = [(10, 8), (11, 9), (14, 10), (12, 9), (11, 8), (12, 9), (14.2, 10)
 def test_equal_highs_sweep_uses_the_higher_one() -> None:
     bars = candles(*EQUAL_HIGHS, (12, 15, 11, 13))
     assert find_sweeps(bars, tolerance=0.5, sessions=(), rule="fractal", swing_levels=False) == [
-        Sweep(9, "high", 14.2, "equal")
+        Sweep(9, "high", 14.2, "equal", 2)
     ]
 
 
@@ -72,7 +72,7 @@ def swing_sweeps(*later: tuple[float, ...], **kwargs) -> list[Sweep]:
 
 
 def test_swing_high_wick_sweep() -> None:
-    assert swing_sweeps((12, 15, 11, 13)) == [Sweep(7, "high", 14, "swing")]
+    assert swing_sweeps((12, 15, 11, 13)) == [Sweep(7, "high", 14, "swing", 2)]
 
 
 def test_swing_levels_can_be_turned_off() -> None:

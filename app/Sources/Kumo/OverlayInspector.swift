@@ -26,6 +26,24 @@ enum Overlay: String, CaseIterable, Identifiable {
     }
 }
 
+/// Sessions are shown unless hidden, so `hide:london` is what gets stored.
+enum SessionChoice: String, CaseIterable, Identifiable {
+    case asia, london
+    case newYork = "ny_open"
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .asia: "Asia"
+        case .london: "London"
+        case .newYork: "NY open"
+        }
+    }
+
+    var hiddenName: String { "hide:\(rawValue)" }
+}
+
 struct OverlayInspector: View {
     @AppStorage(Overlay.key) private var enabled = Overlay.defaults
     @AppStorage(TrendTable.key) private var showsTrend = true
@@ -34,7 +52,17 @@ struct OverlayInspector: View {
         Form {
             Section("Overlays") {
                 ForEach(Overlay.allCases) { overlay in
-                    Toggle(overlay.title, isOn: isOn(overlay))
+                    Toggle(overlay.title, isOn: isOn(overlay.rawValue))
+                    if overlay == .sessions, isOn(overlay.rawValue).wrappedValue {
+                        ForEach(SessionChoice.allCases) { session in
+                            Toggle(session.title, isOn: isShown(session))
+                                .padding(.leading, 18)
+                        }
+                    }
+                    if overlay == .sweeps, isOn(overlay.rawValue).wrappedValue {
+                        Toggle("Also plain swing levels", isOn: isOn("swingSweeps"))
+                            .padding(.leading, 18)
+                    }
                 }
                 Toggle("Trend table", isOn: $showsTrend)
             }
@@ -45,12 +73,21 @@ struct OverlayInspector: View {
         .formStyle(.grouped)
     }
 
-    private func isOn(_ overlay: Overlay) -> Binding<Bool> {
+    private func isShown(_ session: SessionChoice) -> Binding<Bool> {
+        let hidden = isOn(session.hiddenName)
+        return Binding {
+            !hidden.wrappedValue
+        } set: {
+            hidden.wrappedValue = !$0
+        }
+    }
+
+    private func isOn(_ name: String) -> Binding<Bool> {
         Binding {
-            Overlay.names(in: enabled).contains(overlay.rawValue)
+            Overlay.names(in: enabled).contains(name)
         } set: { isOn in
             var names = Set(Overlay.names(in: enabled))
-            if isOn { names.insert(overlay.rawValue) } else { names.remove(overlay.rawValue) }
+            if isOn { names.insert(name) } else { names.remove(name) }
             enabled = names.sorted().joined(separator: ",")
         }
     }

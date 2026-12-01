@@ -73,6 +73,32 @@ struct OverlayTests {
         #expect(lines.map { $0["color"] as? String } == ["#f23645"])
     }
 
+    @Test func hiddenSessionsAreLeftOut() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript(try ChartPage.overlaysScript())
+        let sessions = ["asia", "ny_open"]
+            .map { "{name:'\($0)',start_ts:60,end_ts:120,high:2,low:1}" }.joined(separator: ",")
+        let call = """
+            overlayShapes({sessions:[\(sessions)]}, ['sessions','hide:asia'])
+            .filter((s) => s.kind === 'box').map((s) => s.text).join()
+            """
+        #expect(context.evaluateScript(call)?.toString() == "NY open")
+    }
+
+    @Test func sweepIsALineFromTheSweptLevel() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript(try ChartPage.overlaysScript())
+        let call = """
+            const [s] = overlayShapes(
+              {sweeps:[{ts:300,level_ts:60,side:'high',level:5,source:'equal'}]}, ['sweeps']);
+            const swing = {ts:300,level_ts:60,side:'low',level:5,source:'swing'};
+            const hidden = overlayShapes({sweeps:[swing]}, ['sweeps']).length;
+            const shown = overlayShapes({sweeps:[swing]}, ['sweeps','swingSweeps']).length;
+            [s.kind, s.from, s.to, s.text, hidden, shown].join('|')
+            """
+        #expect(context.evaluateScript(call)?.toString() == "line|60|300|Swept equal highs|0|1")
+    }
+
     @Test func disabledOverlaysDrawNothing() throws {
         #expect(try shapes([]).isEmpty)
     }

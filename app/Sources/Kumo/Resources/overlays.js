@@ -12,12 +12,12 @@ function overlayShapes(data, enabled, range = {}) {
     shapes.push({ kind: "box", from, to, top, bottom, color, text });
   const line = (from, to, price, color, text) =>
     shapes.push({ kind: "line", from, to, top: price, bottom: price, color, text });
-  const mark = (from, price, color, text, above) =>
-    shapes.push({ kind: "text", from, to: from, top: price, bottom: price, color, text, above });
+
 
   if (on("sessions")) {
-    for (const s of data.sessions) {
-      box(s.start_ts, s.end_ts, s.low, s.high, muted, s.name);
+    const sessionName = { asia: "Asia", london: "London", ny_open: "NY open" };
+    for (const s of data.sessions.filter((s) => !on(`hide:${s.name}`))) {
+      box(s.start_ts, s.end_ts, s.low, s.high, muted, sessionName[s.name] ?? s.name);
       shapes.push({ kind: "vline", from: s.start_ts, to: s.start_ts, top: s.high, bottom: s.low,
         color: "#f23645", text: "" });
     }
@@ -42,7 +42,17 @@ function overlayShapes(data, enabled, range = {}) {
     }
   }
   if (on("sweeps")) {
-    for (const s of data.sweeps) mark(s.ts, s.level, "#2962ff", "sweep", s.side === "high");
+    const levelName = { asia: "Asia", london: "London", ny_open: "NY open" };
+    // Plain swing sweeps are far more common than the rest, so they are opt-in.
+    for (const s of data.sweeps.filter((s) => s.source !== "swing" || on("swingSweeps"))) {
+      // From the bar that made the level to the bar that swept it.
+      const what = s.source === "equal" ? `equal ${s.side}s`
+        : `${levelName[s.source] ?? s.source} ${s.side}`;
+      shapes.push({
+        kind: "line", from: s.level_ts, to: s.ts, top: s.level, bottom: s.level,
+        color: "#7e57c2", text: `Swept ${what}`, plain: true,
+      });
+    }
   }
   const last = on("equilibrium") ? data.equilibria.at(-1) : undefined;
   if (last) {
