@@ -6,7 +6,7 @@ enum Overlay: String, CaseIterable, Identifiable {
 
     /// One stored string, "gaps,sessions", so the chart can watch a single value.
     static let key = "overlays"
-    static let defaults = "gaps,orderBlocks"
+    static let defaults = "gaps,orderBlocks,structure"
 
     static func names(in stored: String) -> [String] {
         stored.split(separator: ",").map(String.init)

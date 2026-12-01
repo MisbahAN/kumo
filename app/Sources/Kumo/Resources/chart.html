@@ -16,8 +16,38 @@
     layout: { textColor: "#131722" },
     grid: { vertLines: { color: "#f0f3fa" }, horzLines: { color: "#f0f3fa" } },
     crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+    // As TradingView does: zooming keeps the newest visible bar in place.
+    timeScale: { rightBarStaysOnScroll: true },
   });
   const series = chart.addSeries(LightweightCharts.CandlestickSeries, { borderVisible: false });
+
+  const pane = document.getElementById("chart");
+
+  // WebKit reports a trackpad pinch as gesture events, which the library ignores.
+  let pinchStart = null;
+  pane.addEventListener("gesturestart", (event) => {
+    event.preventDefault();
+    pinchStart = chart.timeScale().getVisibleLogicalRange();
+  });
+  pane.addEventListener("gesturechange", (event) => {
+    event.preventDefault();
+    if (!pinchStart) return;
+    const at = event.clientX / chart.timeScale().width();
+    const width = pinchStart.to - pinchStart.from, zoomed = width / event.scale;
+    const from = pinchStart.from + at * (width - zoomed);
+    chart.timeScale().setVisibleLogicalRange({ from, to: from + zoomed });
+  });
+
+  // Dragging up or down moves price too. Double-click the price axis to fit again.
+  let dragStartY = null;
+  pane.addEventListener("mousedown", (event) => (dragStartY = event.clientY), true);
+  addEventListener("mouseup", () => (dragStartY = null), true);
+  addEventListener("mousemove", (event) => {
+    if (dragStartY === null || Math.abs(event.clientY - dragStartY) < 6) return;
+    if (event.clientX < chart.timeScale().width()) {
+      chart.priceScale("right").applyOptions({ autoScale: false });
+    }
+  }, true);
 
   // The library draws UTC, so shift each bar to show New York wall time.
   const newYork = new Intl.DateTimeFormat("en-US", {
@@ -43,9 +73,15 @@
       if (right < -40 || left > mediaSize.width) continue;
       context.fillStyle = context.strokeStyle = s.color;
       if (s.kind === "box") {
-        context.globalAlpha = 0.14;
-        context.fillRect(left, top, Math.max(right - left, 1), Math.max(bottom - top, 1));
+        const width = Math.max(right - left, 1), height = Math.max(bottom - top, 1);
+        context.globalAlpha = 0.2;
+        context.fillRect(left, top, width, height);
         context.globalAlpha = 1;
+        // Half a point is one pixel on a Retina screen.
+        context.strokeStyle = "#000";
+        context.lineWidth = 0.5;
+        context.strokeRect(left, top, width, height);
+        context.lineWidth = 1;
       } else if (s.kind === "line") {
         context.beginPath();
         context.moveTo(left, top);

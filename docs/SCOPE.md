@@ -17,7 +17,7 @@
 - **Private repo, always.** Transcripts and keys live here.
 - **macOS 26 (Tahoe) only.** Misbah's Mac runs 26.7; newest design language, no back-compat code.
 - **Look and feel: a TradingView clone.** Watchlist left, chart center, inspector right.
-- **Light mode only for now.** Candles green/red like TradingView, with a blue/black option.
+- **Light mode only for now.** Candles blue/black by default, with a green/red option.
 - **Tickers to start:** `NVDA`, `MU`, `ES=F` (S&P 500), `NQ=F` (Nasdaq 100). Futures because TJR trades them and they trade nearly 24h; `^GSPC` / `^NDX` stay one search away.
 - **Timeframes:** 1M, 1W, 1D, 4h, 1h, 15m, 5m, 1m. 4h is resampled from 1h (Yahoo has no 4h).
 - **No extra indicators.** Only what TJR uses: trend, BOS, FVGs, order blocks, liquidity.

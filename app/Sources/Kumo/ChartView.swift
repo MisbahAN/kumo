@@ -7,7 +7,7 @@ struct ChartView: View {
     let symbol: String
     let timeframe: Timeframe
 
-    @AppStorage(CandleColors.key) private var colors = CandleColors.greenRed
+    @AppStorage(CandleColors.key) private var colors = CandleColors.blueBlack
     @AppStorage(Overlay.key) private var enabledOverlays = Overlay.defaults
     @State private var store: DrawingStore
     @State private var page: WebPage
@@ -39,6 +39,9 @@ struct ChartView: View {
 
     var body: some View {
         WebView(page)
+            // Swipes and pinches belong to the chart, not to the web view.
+            .webViewBackForwardNavigationGestures(.disabled)
+            .webViewMagnificationGestures(.disabled)
             .toolbar {
                 ToolbarItem {
                     DrawingMenu(
