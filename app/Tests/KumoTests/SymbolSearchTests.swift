@@ -36,4 +36,20 @@ struct SymbolSearchTests {
             defaults: defaults)
         #expect(SymbolCatalog.name("ZZZ", defaults: defaults) == "Zed Corp")
     }
+
+    @Test(
+        arguments: zip(
+            ["NVDA", "BTC-USD", "EURUSD=X", "JPY=X", "GC=F"],
+            [
+                "symbol/NVDA", "crypto/BTC", "currency-pair/EUR/USD", "currency-pair/USD/JPY",
+                "commodity/gold",
+            ]))
+    func logoPathMatchesTheKindOfSymbol(symbol: String, path: String) {
+        #expect(SymbolLogo.of(symbol) == .image(path: path))
+    }
+
+    @Test func indexFuturesGetDrawnBadges() {
+        #expect(SymbolLogo.of("ES=F") == .badge(text: "500", hex: "#131722"))
+        #expect(SymbolLogo.of("MUN=F").url == nil)
+    }
 }

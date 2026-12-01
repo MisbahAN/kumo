@@ -31,9 +31,14 @@ struct Watchlist: View {
             Section("Watchlist") {
                 ForEach(saved.symbols, id: \.self) { symbol in
                     HStack(spacing: 8) {
-                        SymbolAvatar(symbol: symbol).scaleEffect(0.7).frame(width: 26, height: 26)
+                        SymbolAvatar(symbol: symbol, size: 28)
                         VStack(alignment: .leading) {
-                            Text(SymbolCatalog.ticker(symbol)).fontWeight(.medium)
+                            HStack(spacing: 5) {
+                                Text(SymbolCatalog.ticker(symbol)).fontWeight(.medium)
+                                Text(SymbolCatalog.exchange(symbol))
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
                             Text(SymbolCatalog.name(symbol))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -47,12 +52,15 @@ struct Watchlist: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if !saved.symbols.contains(selection) {
-                Button("Add \(SymbolCatalog.ticker(selection))", systemImage: "plus") {
-                    change { $0.add(selection) }
+            VStack(spacing: 6) {
+                if !saved.symbols.contains(selection) {
+                    Button("Add \(SymbolCatalog.ticker(selection))", systemImage: "plus") {
+                        change { $0.add(selection) }
+                    }
                 }
-                .padding(8)
+                LogoCredit()
             }
+            .padding(8)
         }
     }
 

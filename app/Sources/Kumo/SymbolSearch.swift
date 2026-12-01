@@ -77,6 +77,7 @@ struct SymbolSearch: View {
             .overlay {
                 if rows.isEmpty { Text(message).foregroundStyle(.secondary) }
             }
+            LogoCredit()
         }
         .padding(20)
         .frame(width: 660)
@@ -176,27 +177,5 @@ struct SymbolSearch: View {
         } catch {
             if !Task.isCancelled { message = "Search failed" }
         }
-    }
-}
-
-/// A colored initial. Company logos would need an outside service.
-struct SymbolAvatar: View {
-    let symbol: String
-
-    private static let colors = [
-        "#1f3f73", "#131722", "#d32f2f", "#00796b", "#5e35b1", "#ef6c00", "#2962ff",
-    ]
-
-    /// Stable across launches, unlike `hashValue`.
-    static func color(for symbol: String) -> String {
-        colors[symbol.unicodeScalars.reduce(0) { $0 + Int($1.value) } % colors.count]
-    }
-
-    var body: some View {
-        Text(SymbolCatalog.ticker(symbol).prefix(1))
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(.white)
-            .frame(width: 36, height: 36)
-            .background(Color(hex: Self.color(for: symbol)), in: .circle)
     }
 }
