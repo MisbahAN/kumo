@@ -180,7 +180,7 @@
 
   function refreshShapes() {
     const names = isIntraday ? enabled : enabled.filter((n) => n !== "sessions");
-    shapes = overlays ? overlayShapes(overlays, names, range, colors, reveal) : [];
+    shapes = overlays ? overlayShapes(overlays, names, range, colors, reveal, viewedUntil) : [];
     // Entries are intraday; on daily bars and up they would be slivers.
     if (isIntraday && enabled.includes("setups")) {
       const shown = setups.filter((s) => s.entry_ts >= (range.from ?? -Infinity)
@@ -196,6 +196,17 @@
     overlays = JSON.parse(json);
     refreshShapes();
   }
+
+  // Null while the newest candle is on screen, else the last candle in view.
+  let viewedUntil = null;
+  chart.timeScale().subscribeVisibleLogicalRangeChange((visible) => {
+    const right = visible ? Math.floor(visible.to) : null;
+    const until = right === null || right >= barTimes.length - 1
+      ? null : barTimes[Math.max(right, 0)];
+    if (until === viewedUntil) return;
+    viewedUntil = until;
+    refreshShapes();
+  });
 
   function setRange(from, to) {
     range = { from, to };
@@ -289,6 +300,7 @@
   function show(candles, intraday) {
     overlays = null;
     setups = [];
+    viewedUntil = null;
     clearReveal();
     // Session boxes mean nothing on daily bars and up.
     isIntraday = intraday;

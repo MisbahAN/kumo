@@ -40,6 +40,15 @@ def find_gaps(
     return gaps
 
 
+def first_full_fill(candles: list[Candle], gap: Gap, candle_count: Literal[2, 3]) -> int | None:
+    """First later bar whose wick covers the whole gap, which uses it up."""
+    for index in range(gap.index + candle_count - 1, len(candles)):
+        bar = candles[index]
+        if bar.low <= gap.low if gap.direction == "up" else bar.high >= gap.high:
+            return index
+    return None
+
+
 def _fill(gap: Gap, candles: list[Candle], start: int) -> Gap:
     low, high = gap.low, gap.high
     for index in range(start, len(candles)):

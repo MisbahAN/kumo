@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from kumo.api.candles import load_candles
 from kumo.data.candle import Timeframe
 from kumo.detectors.equilibrium import find_equilibria
-from kumo.detectors.fvg import find_gaps
+from kumo.detectors.fvg import find_gaps, first_full_fill
 from kumo.detectors.order_blocks import find_order_blocks, first_return
 from kumo.detectors.sessions import find_session_ranges
 from kumo.detectors.structure import find_breaks
@@ -28,6 +28,7 @@ class GapOut(BaseModel):
     unfilled_low: float
     unfilled_high: float
     dead_ts: int | None
+    used_ts: int | None  # when a wick first covered all of it
 
 
 class OrderBlockOut(BaseModel):
@@ -138,6 +139,9 @@ async def get_overlays(
                 unfilled_low=g.unfilled_low,
                 unfilled_high=g.unfilled_high,
                 dead_ts=None if g.dead_at is None else ts[g.dead_at],
+                used_ts=None
+                if (filled := first_full_fill(candles, g, gap_candles)) is None
+                else ts[filled],
             )
             for g in find_gaps(candles, candle_count=gap_candles)
         ],
