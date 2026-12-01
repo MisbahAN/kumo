@@ -683,6 +683,17 @@
           "high": {
             "type": "number",
             "title": "High"
+          },
+          "used_ts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Ts"
           }
         },
         "type": "object",
@@ -692,7 +703,8 @@
           "sweep_ts",
           "direction",
           "low",
-          "high"
+          "high",
+          "used_ts"
         ],
         "title": "OrderBlockOut"
       },

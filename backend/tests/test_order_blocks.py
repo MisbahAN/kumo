@@ -1,4 +1,4 @@
-from kumo.detectors.order_blocks import OrderBlock, find_order_blocks
+from kumo.detectors.order_blocks import OrderBlock, find_order_blocks, first_return
 from tests.candles import candles
 
 Row = tuple[float, float, float, float]  # open, high, low, close
@@ -54,3 +54,10 @@ def test_break_without_a_sweep_has_no_block() -> None:
 def test_one_block_per_sweep() -> None:
     later = [(14.5, 16, 14, 15), (15, 15.5, 14, 14.5), (14.5, 15, 14, 14.2), (14.2, 17, 14, 17)]
     assert len(blocks(BASE + LEG + [BREAK] + later)) == 1
+
+
+def test_a_block_is_used_once_price_returns_to_it() -> None:
+    block = OrderBlock(0, "up", 8, 10, 1, 0)
+    bars = candles((10, 8), (14, 11), (15, 11), (13, 9.5))
+    assert first_return(bars, block) == 3
+    assert first_return(bars[:3], block) is None

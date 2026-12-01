@@ -52,6 +52,8 @@ struct ChartView: View {
             DrawingRail(
                 armedTool: store.armedTool,
                 arm: { kind in run("drawings.setTool(kind)", ["kind": kind ?? NSNull()]) },
+                isRevealing: store.isRevealing,
+                toggleReveal: { run(store.isRevealing ? "clearReveal()" : "startReveal()") },
                 removeAll: { run("drawings.clear()") })
             Divider()
             chart

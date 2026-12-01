@@ -7,7 +7,7 @@ from kumo.api.candles import load_candles
 from kumo.data.candle import Timeframe
 from kumo.detectors.equilibrium import find_equilibria
 from kumo.detectors.fvg import find_gaps
-from kumo.detectors.order_blocks import find_order_blocks
+from kumo.detectors.order_blocks import find_order_blocks, first_return
 from kumo.detectors.sessions import find_session_ranges
 from kumo.detectors.structure import find_breaks
 from kumo.detectors.sweeps import find_sweeps
@@ -37,6 +37,7 @@ class OrderBlockOut(BaseModel):
     direction: Direction
     low: float
     high: float
+    used_ts: int | None  # when price first came back into it
 
 
 class SwingOut(BaseModel):
@@ -146,6 +147,7 @@ async def get_overlays(
                 direction=b.direction,
                 low=b.low,
                 high=b.high,
+                used_ts=None if (used := first_return(candles, b)) is None else ts[used],
             )
             for b in find_order_blocks(candles, tolerance, swing_rule)
         ],

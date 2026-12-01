@@ -16,7 +16,8 @@ function setupShapes(setups, colors) {
   });
 }
 
-function overlayShapes(data, enabled, range = {}, colors = {}) {
+function overlayShapes(data, enabled, range = {}, colors = {}, reveal = null) {
+  const revealed = (ts) => reveal !== null && ts >= reveal.from && ts <= reveal.to;
   // An overlay belongs to the range its starting bar falls in.
   const inRange = (ts) => ts >= (range.from ?? -Infinity) && ts <= (range.to ?? Infinity);
   const up = "#089981", down = "#f23645", muted = "#787b86";
@@ -24,8 +25,13 @@ function overlayShapes(data, enabled, range = {}, colors = {}) {
   const tone = (direction) => (direction === "up" ? up : down);
   const shapes = [];
   const on = (name) => enabled.includes(name);
-  const box = (from, to, bottom, top, color, text) =>
-    shapes.push({ kind: "box", from, to, top, bottom, color, text });
+  const box = (from, to, bottom, top, color, text, faded = false) =>
+    shapes.push({ kind: "box", from, to, top, bottom, color, text, faded });
+  // The newest `count` still-relevant items, plus everything in a revealed region.
+  const pick = (list, key, count, isLive = () => true) => {
+    const current = new Set(list.filter((x) => inRange(x[key]) && isLive(x)).slice(-count));
+    return list.filter((x) => current.has(x) || revealed(x[key]));
+  };
   const line = (from, to, price, color, text) =>
     shapes.push({ kind: "line", from, to, top: price, bottom: price, color, text });
 
@@ -39,26 +45,28 @@ function overlayShapes(data, enabled, range = {}, colors = {}) {
     }
   }
   if (on("gaps")) {
-    // Wick of the first candle to wick of the third, from the first until price closes through.
-    for (const g of data.gaps) {
-      box(g.first_ts, g.dead_ts, g.low, g.high, gapColor, g.dead_ts === null ? "FVG" : "");
+    // Wick of the first candle to wick of the third. Used up once filled or closed through.
+    const open = (g) => g.dead_ts === null && g.unfilled_high > g.unfilled_low;
+    for (const g of pick(data.gaps, "first_ts", 5, open)) {
+      box(g.first_ts, g.dead_ts, g.low, g.high, gapColor, open(g) ? "FVG" : "", !open(g));
     }
   }
   if (on("orderBlocks")) {
-    // The API gives blocks no end, so only the newest few stay readable.
-    for (const b of data.order_blocks.filter((b) => inRange(b.ts)).slice(-5)) {
-      box(b.ts, null, b.low, b.high, blockColor, "OB");
+    const fresh = (b) => b.used_ts === null;
+    for (const b of pick(data.order_blocks, "ts", 3, fresh)) {
+      box(b.ts, b.used_ts, b.low, b.high, blockColor, fresh(b) ? "OB" : "", !fresh(b));
     }
   }
   if (on("structure")) {
-    for (const b of data.breaks) {
+    for (const b of pick(data.breaks, "swing_ts", 3)) {
       line(b.swing_ts, b.ts, b.level, tone(b.direction), b.kind === "bos" ? "BOS" : "CHoCH");
     }
   }
   if (on("sweeps")) {
     const levelName = { asia: "Asia", london: "London", ny_open: "NY open" };
     // Plain swing sweeps are far more common than the rest, so they are opt-in.
-    for (const s of data.sweeps.filter((s) => s.source !== "swing" || on("swingSweeps"))) {
+    const kept = data.sweeps.filter((s) => s.source !== "swing" || on("swingSweeps"));
+    for (const s of pick(kept, "level_ts", 3)) {
       // From the bar that made the level to the bar that swept it.
       const what = s.source === "equal" ? `equal ${s.side}s`
         : `${levelName[s.source] ?? s.source} ${s.side}`;
@@ -82,5 +90,5 @@ function overlayShapes(data, enabled, range = {}, colors = {}) {
       });
     }
   }
-  return shapes.filter((s) => inRange(s.from));
+  return shapes.filter((s) => inRange(s.from) || revealed(s.from));
 }
