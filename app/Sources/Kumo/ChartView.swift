@@ -9,10 +9,22 @@ struct ChartView: View {
 
     @AppStorage(CandleColors.key) private var colors = CandleColors.greenRed
     @AppStorage(Overlay.key) private var enabledOverlays = Overlay.defaults
-    @State private var page = WebPage()
+    @State private var store: DrawingStore
+    @State private var page: WebPage
     @State private var isPageReady = false
     /// Shown over the chart; nil once candles are drawn.
     @State private var message: String? = ""
+
+    init(backend: Backend, symbol: String, timeframe: Timeframe) {
+        self.backend = backend
+        self.symbol = symbol
+        self.timeframe = timeframe
+        let store = DrawingStore()
+        let configuration = WebPage.Configuration()
+        configuration.userContentController.add(store, name: "drawings")
+        _store = State(initialValue: store)
+        _page = State(initialValue: WebPage(configuration: configuration))
+    }
 
     private struct Query: Equatable {
         let symbol: String
@@ -27,6 +39,15 @@ struct ChartView: View {
 
     var body: some View {
         WebView(page)
+            .toolbar {
+                ToolbarItem {
+                    DrawingMenu(
+                        arm: { kind in
+                            run("drawings.setTool(kind)", ["kind": kind ?? NSNull()])
+                        },
+                        removeAll: { run("drawings.clear()") })
+                }
+            }
             .overlay {
                 if let message {
                     ContentUnavailableView(
@@ -77,6 +98,16 @@ struct ChartView: View {
         }
     }
 
+    private func run(_ script: String, _ arguments: [String: Any] = [:]) {
+        Task {
+            do {
+                _ = try await page.callJavaScript(script, arguments: arguments)
+            } catch {
+                message = error.localizedDescription
+            }
+        }
+    }
+
     private func loadCandles() async {
         guard let client, isPageReady else { return }
         message = "Loading \(symbol)…"
@@ -93,6 +124,10 @@ struct ChartView: View {
             _ = try await page.callJavaScript(
                 "show(candles, intraday)",
                 arguments: ["candles": json, "intraday": timeframe.isIntraday])
+            // After the candles: drawings are anchored to bar times.
+            _ = try await page.callJavaScript(
+                "loadDrawings(symbol, json)",
+                arguments: ["symbol": symbol, "json": store.json(for: symbol)])
             message = nil
             // Drawn after the candles, which should not wait for the detectors.
             let overlays = try await client.overlays(
