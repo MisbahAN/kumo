@@ -21,6 +21,7 @@ Side = Literal["high", "low"]
 
 class GapOut(BaseModel):
     ts: int  # unix seconds of the bar each overlay is anchored to
+    first_ts: int  # first of the three candles, where the gap is drawn from
     direction: Direction
     low: float
     high: float
@@ -127,6 +128,7 @@ async def get_overlays(
         gaps=[
             GapOut(
                 ts=ts[g.index],
+                first_ts=ts[g.index - 1],
                 direction=g.direction,
                 low=g.low,
                 high=g.high,

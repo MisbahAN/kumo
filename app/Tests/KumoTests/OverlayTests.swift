@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct OverlayTests {
     private let data = """
-        {"gaps":[{"ts":60,"direction":"up","low":1,"high":3,"unfilled_low":1,"unfilled_high":2,
+        {"gaps":[{"ts":60,"first_ts":0,"direction":"up","low":1,"high":3,"unfilled_low":1,"unfilled_high":2,
         "dead_ts":null}],"order_blocks":[],"swings":[],"breaks":[],"sweeps":[],
         "equilibria":[{"ts":60,"direction":"up","low":2,"high":8,"price":5},
         {"ts":120,"direction":"up","low":2,"high":10,"price":6}],"sessions":[]}
@@ -21,9 +21,11 @@ struct OverlayTests {
         return try #require(context.evaluateScript(call)?.toArray() as? [[String: Any]])
     }
 
-    @Test func liveGapShowsOnlyItsUnfilledPart() throws {
+    @Test func gapSpansBothWicksFromTheFirstCandle() throws {
         let gap = try #require(try shapes(["gaps"]).first)
-        #expect(gap["top"] as? Int == 2)
+        #expect(gap["from"] as? Int == 0)
+        #expect(gap["bottom"] as? Int == 1)
+        #expect(gap["top"] as? Int == 3)
         #expect(gap["to"] is NSNull)
     }
 

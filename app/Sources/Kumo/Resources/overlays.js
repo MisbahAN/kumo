@@ -39,11 +39,9 @@ function overlayShapes(data, enabled, range = {}, colors = {}) {
     }
   }
   if (on("gaps")) {
+    // Wick of the first candle to wick of the third, from the first until price closes through.
     for (const g of data.gaps) {
-      // A dead gap keeps its full size; a live one shows only what is still unfilled.
-      const live = g.dead_ts === null;
-      box(g.ts, g.dead_ts, live ? g.unfilled_low : g.low, live ? g.unfilled_high : g.high,
-        gapColor, live ? "FVG" : "");
+      box(g.first_ts, g.dead_ts, g.low, g.high, gapColor, g.dead_ts === null ? "FVG" : "");
     }
   }
   if (on("orderBlocks")) {

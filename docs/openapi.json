@@ -560,6 +560,10 @@
             "type": "integer",
             "title": "Ts"
           },
+          "first_ts": {
+            "type": "integer",
+            "title": "First Ts"
+          },
           "direction": {
             "type": "string",
             "enum": [
@@ -599,6 +603,7 @@
         "type": "object",
         "required": [
           "ts",
+          "first_ts",
           "direction",
           "low",
           "high",
