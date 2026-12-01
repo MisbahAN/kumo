@@ -16,8 +16,8 @@ struct MainView: View {
             ChartView(backend: backend, symbol: symbol, timeframe: timeframe)
                 .frame(maxWidth: .infinity, minHeight: 300, maxHeight: .infinity)
             if showsResults {
-                ContentUnavailableView("No backtest results", systemImage: "tablecells")
-                    .frame(maxWidth: .infinity, minHeight: 120, idealHeight: 220)
+                BacktestPanel(backend: backend, symbol: symbol)
+                    .frame(maxWidth: .infinity, minHeight: 210, idealHeight: 240)
             }
         }
         .toolbar(removing: .title)
