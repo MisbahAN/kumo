@@ -7,6 +7,7 @@ enum Overlay: String, CaseIterable, Identifiable {
     /// One stored string, "gaps,sessions", so the chart can watch a single value.
     static let key = "overlays"
     static let defaults = "gaps,orderBlocks,structure"
+    static let gapCandlesKey = "gapCandles"
 
     static func names(in stored: String) -> [String] {
         stored.split(separator: ",").map(String.init)
@@ -47,6 +48,7 @@ enum SessionChoice: String, CaseIterable, Identifiable {
 
 struct OverlayInspector: View {
     @AppStorage(Overlay.key) private var enabled = Overlay.defaults
+    @AppStorage(Overlay.gapCandlesKey) private var gapCandles = 2
     @AppStorage(TrendTable.key) private var showsTrend = true
 
     var body: some View {
@@ -54,6 +56,14 @@ struct OverlayInspector: View {
             Section("Overlays") {
                 ForEach(Overlay.allCases) { overlay in
                     Toggle(overlay.title, isOn: isOn(overlay.rawValue))
+                    if overlay == .gaps, isOn(overlay.rawValue).wrappedValue {
+                        Picker("Gap across", selection: $gapCandles) {
+                            Text("2 candles").tag(2)
+                            Text("3 candles").tag(3)
+                        }
+                        .pickerStyle(.segmented)
+                        .padding(.leading, 18)
+                    }
                     if overlay == .sessions, isOn(overlay.rawValue).wrappedValue {
                         ForEach(SessionChoice.allCases) { session in
                             Toggle(session.title, isOn: isShown(session))

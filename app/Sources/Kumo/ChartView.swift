@@ -11,6 +11,7 @@ struct ChartView: View {
     @State private var isEditingCandles = false
     @AppStorage(Overlay.key) private var enabledOverlays = Overlay.defaults
     @AppStorage(OverlayColors.key) private var overlayColors = OverlayColors()
+    @AppStorage(Overlay.gapCandlesKey) private var gapCandles = 2
     @AppStorage(OverlayRange.key) private var range = OverlayRange.halfYear
     @AppStorage(OverlayRange.countKey) private var rangeCount = 5
     @AppStorage(OverlayRange.unitKey) private var rangeUnit = OverlayRange.Unit.days
@@ -41,6 +42,7 @@ struct ChartView: View {
         let timeframe: Timeframe
         let port: Int?
         let isPageReady: Bool
+        let gapCandles: Int
     }
 
     private var client: BackendClient? {
@@ -94,7 +96,7 @@ struct ChartView: View {
             .task(
                 id: Query(
                     symbol: symbol, timeframe: timeframe, port: client?.handshake.port,
-                    isPageReady: isPageReady)
+                    isPageReady: isPageReady, gapCandles: gapCandles)
             ) {
                 await loadCandles()
             }
@@ -190,7 +192,7 @@ struct ChartView: View {
             message = nil
             // Drawn after the candles, which should not wait for the detectors.
             let overlays = try await client.overlays(
-                symbol: symbol, timeframe: timeframe, end: end)
+                symbol: symbol, timeframe: timeframe, end: end, gapCandles: gapCandles)
             try Task.checkCancellation()
             _ = try await page.callJavaScript(
                 "setOverlays(json)", arguments: ["json": overlays])

@@ -36,3 +36,13 @@ struct CandlesTests {
         #expect(candles == [Candle(ts: 60, open: 1, high: 2, low: 0.5, close: 1.5, volume: 100)])
     }
 }
+
+struct OverlayRequestTests {
+    @Test func gapSizeIsSentAlong() throws {
+        let client = BackendClient(handshake: Handshake(port: 1, token: "t"))
+        let request = try client.rangeRequest(
+            "/overlays", symbol: "NVDA", timeframe: .d1, end: .now,
+            extra: [URLQueryItem(name: "gap_candles", value: "2")])
+        #expect(request.url?.query()?.hasSuffix("&gap_candles=2") == true)
+    }
+}
