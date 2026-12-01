@@ -16,14 +16,11 @@ function setupShapes(setups, colors) {
   });
 }
 
-// `asOf` is the right edge of the view: scrolled back, it shows what was live at that moment.
-function overlayShapes(data, enabled, range = {}, colors = {}, reveal = null, asOf = null) {
-  const now = asOf ?? Infinity;
+// `reveal` is a region the user selected: everything starting in it shows, next to the latest.
+function overlayShapes(data, enabled, range = {}, colors = {}, reveal = null) {
   const revealed = (ts) => reveal !== null && ts >= reveal.from && ts <= reveal.to;
   // An overlay belongs to the range its starting bar falls in.
-  // The chosen history range is about the present, so it does not apply to a past view.
-  const inRange = (ts) => asOf !== null
-    ? ts <= asOf : ts >= (range.from ?? -Infinity) && ts <= (range.to ?? Infinity);
+  const inRange = (ts) => ts >= (range.from ?? -Infinity) && ts <= (range.to ?? Infinity);
   const up = "#089981", down = "#f23645", muted = "#787b86";
   const gapColor = colors.gaps ?? "#00bcd4", blockColor = colors.orderBlocks ?? "#ff9800";
   const tone = (direction) => (direction === "up" ? up : down);
@@ -50,15 +47,15 @@ function overlayShapes(data, enabled, range = {}, colors = {}, reveal = null, as
   }
   if (on("gaps")) {
     // Wick of the first candle to wick of the third. Used up once filled or closed through.
-    const open = (g) => g.used_ts === null || g.used_ts > now;
+    const open = (g) => g.used_ts === null;
     for (const g of pick(data.gaps, "first_ts", 5, open)) {
-      box(g.first_ts, g.used_ts, g.low, g.high, gapColor, open(g) ? "FVG" : "", !open(g));
+      box(g.first_ts, g.used_ts, g.low, g.high, gapColor, "FVG", !open(g));
     }
   }
   if (on("orderBlocks")) {
-    const fresh = (b) => b.used_ts === null || b.used_ts > now;
+    const fresh = (b) => b.used_ts === null;
     for (const b of pick(data.order_blocks, "ts", 3, fresh)) {
-      box(b.ts, b.used_ts, b.low, b.high, blockColor, fresh(b) ? "OB" : "", !fresh(b));
+      box(b.ts, b.used_ts, b.low, b.high, blockColor, "OB", !fresh(b));
     }
   }
   if (on("structure")) {
@@ -81,7 +78,7 @@ function overlayShapes(data, enabled, range = {}, colors = {}, reveal = null, as
     }
   }
   const last = on("equilibrium")
-    ? data.equilibria.filter((e) => e.ts <= now).at(-1) : undefined;
+    ? data.equilibria.at(-1) : undefined;
   if (last) {
     // Only the current range. Its records share the swept extreme it is measured from.
     const anchor = last.direction === "up" ? "low" : "high";

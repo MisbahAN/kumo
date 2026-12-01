@@ -109,23 +109,9 @@ struct OverlayTests {
               low: 1, high: 2 });
             const data = { gaps: [gap(10, 20), gap(30, null)] };
             const count = (reveal) => overlayShapes(data, ['gaps'], {}, {}, reveal).length;
-            [count(null), count({ from: 0, to: 15 })].join()
+            [count(null), count({ from: 0, to: 15 }), count(null)].join()
             """
-        #expect(context.evaluateScript(call)?.toString() == "1,2")
-    }
-
-    @Test func scrolledBackShowsWhatWasLiveThen() throws {
-        let context = try #require(JSContext())
-        context.evaluateScript(try ChartPage.overlaysScript())
-        let call = """
-            const gap = (first_ts, used_ts) => ({ first_ts, used_ts, direction: 'up',
-              low: 1, high: 2 });
-            const data = { gaps: [gap(10, 50), gap(90, null)] };
-            const shown = (asOf) => overlayShapes(data, ['gaps'], {from: 80}, {}, null, asOf)
-              .map((s) => s.from + (s.text || 'used')).join();
-            [shown(null), shown(40)].join(' ')
-            """
-        #expect(context.evaluateScript(call)?.toString() == "90FVG 10FVG")
+        #expect(context.evaluateScript(call)?.toString() == "1,2,1")
     }
 
     @Test func disabledOverlaysDrawNothing() throws {
