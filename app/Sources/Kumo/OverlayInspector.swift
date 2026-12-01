@@ -29,9 +29,6 @@ enum Overlay: String, CaseIterable, Identifiable {
 struct OverlayInspector: View {
     @AppStorage(Overlay.key) private var enabled = Overlay.defaults
     @AppStorage(TrendTable.key) private var showsTrend = true
-    @AppStorage(OverlayRange.key) private var range = OverlayRange.halfYear
-    @AppStorage(OverlayRange.fromKey) private var from = Date.now.timeIntervalSince1970
-    @AppStorage(OverlayRange.toKey) private var to = Date.now.timeIntervalSince1970
 
     var body: some View {
         Form {
@@ -42,24 +39,10 @@ struct OverlayInspector: View {
                 Toggle("Trend table", isOn: $showsTrend)
             }
             Section("Overlay history") {
-                Picker("Show", selection: $range) {
-                    ForEach(OverlayRange.allCases) { Text($0.title) }
-                }
-                if range == .custom {
-                    DatePicker("From", selection: date($from), displayedComponents: .date)
-                    DatePicker("To", selection: date($to), displayedComponents: .date)
-                }
+                HistoryPicker()
             }
         }
         .formStyle(.grouped)
-    }
-
-    private func date(_ seconds: Binding<Double>) -> Binding<Date> {
-        Binding {
-            Date(timeIntervalSince1970: seconds.wrappedValue)
-        } set: {
-            seconds.wrappedValue = $0.timeIntervalSince1970
-        }
     }
 
     private func isOn(_ overlay: Overlay) -> Binding<Bool> {

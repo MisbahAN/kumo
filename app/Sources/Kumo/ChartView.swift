@@ -11,6 +11,10 @@ struct ChartView: View {
     @State private var isEditingCandles = false
     @AppStorage(Overlay.key) private var enabledOverlays = Overlay.defaults
     @AppStorage(OverlayRange.key) private var range = OverlayRange.halfYear
+    @AppStorage(OverlayRange.countKey) private var rangeCount = 5
+    @AppStorage(OverlayRange.unitKey) private var rangeUnit = OverlayRange.Unit.days
+    /// Time of the newest bar on screen, which relative ranges count back from.
+    @State private var latestBar = Date.now
     @AppStorage(OverlayRange.fromKey) private var rangeFrom = Date.now.timeIntervalSince1970
     @AppStorage(OverlayRange.toKey) private var rangeTo = Date.now.timeIntervalSince1970
     @AppStorage(TrendTable.key) private var showsTrend = true
@@ -93,7 +97,7 @@ struct ChartView: View {
             }
             .onChange(of: candleStyle) { Task { await applyColors() } }
             .onChange(of: enabledOverlays) { Task { await applyOverlayChoice() } }
-            .onChange(of: [range.rawValue, "\(rangeFrom)", "\(rangeTo)"]) { applyRange() }
+            .onChange(of: choice) { applyRange() }
     }
 
     private func loadPage() async {
@@ -126,10 +130,15 @@ struct ChartView: View {
         }
     }
 
-    private func applyRange() {
-        let bounds = range.bounds(
-            now: .now, from: Date(timeIntervalSince1970: rangeFrom),
+    private var choice: OverlayRange.Choice {
+        OverlayRange.Choice(
+            range: range, count: rangeCount, unit: rangeUnit,
+            from: Date(timeIntervalSince1970: rangeFrom),
             to: Date(timeIntervalSince1970: rangeTo))
+    }
+
+    private func applyRange() {
+        let bounds = OverlayRange.bounds(choice, latest: latestBar)
         run(
             "setRange(from, to)",
             ["from": bounds.from ?? NSNull(), "to": bounds.to ?? NSNull()])
@@ -161,6 +170,10 @@ struct ChartView: View {
             _ = try await page.callJavaScript(
                 "show(candles, intraday)",
                 arguments: ["candles": json, "intraday": timeframe.isIntraday])
+            if let last = candles.last {
+                latestBar = Date(timeIntervalSince1970: TimeInterval(last.ts))
+                applyRange()
+            }
             // After the candles: drawings are anchored to bar times.
             _ = try await page.callJavaScript(
                 "loadDrawings(symbol, json)",

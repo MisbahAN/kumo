@@ -48,7 +48,7 @@ struct MainView: View {
                     isChoosingOverlays = true
                 }
                 .popover(isPresented: $isChoosingOverlays, arrowEdge: .bottom) {
-                    OverlayInspector().frame(width: 300, height: 460)
+                    OverlayInspector().frame(width: 320, height: 640)
                 }
             }
             ToolbarSpacer()
