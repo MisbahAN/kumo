@@ -21,6 +21,7 @@ struct ChartView: View {
     @AppStorage(OverlayRange.unitKey) private var rangeUnit = OverlayRange.Unit.days
     /// Time of the newest bar on screen, which relative ranges count back from.
     @State private var latestBar = Date.now
+    @State private var isReloading = false
     /// What is on screen, so overlay settings can refresh without touching the candles.
     @State private var drawn: (symbol: String, timeframe: Timeframe, end: Date)?
     @AppStorage(OverlayRange.fromKey) private var rangeFrom = Date.now.timeIntervalSince1970
@@ -88,6 +89,18 @@ struct ChartView: View {
                             CandleStyleEditor().frame(width: 340, height: 220)
                         }
                     }
+                }
+            }
+            .overlay(alignment: .top) {
+                if isReloading {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text("Loading \(timeframe.rawValue)…").font(.caption)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.regularMaterial, in: .capsule)
+                    .padding(.top, 8)
                 }
             }
             .overlay {
@@ -216,7 +229,10 @@ struct ChartView: View {
 
     private func loadCandles() async {
         guard let client, isPageReady else { return }
-        message = "Loading \(symbol)…"
+        // Same symbol: the old candles stay on screen while the new ones load.
+        isReloading = drawn?.symbol == symbol
+        message = isReloading ? nil : "Loading \(symbol)…"
+        defer { if !Task.isCancelled { isReloading = false } }
         do {
             let end = Date.now
             let candles = try await client.candles(symbol: symbol, timeframe: timeframe, end: end)
@@ -229,9 +245,10 @@ struct ChartView: View {
             let json = String(decoding: try JSONEncoder().encode(candles), as: UTF8.self)
             // Same symbol: stay on the dates being looked at.
             _ = try await page.callJavaScript(
-                "show(candles, intraday, keepPlace, extendedHours)",
+                "show(candles, intraday, keepPlace, extendedHours, timeframe)",
                 arguments: [
                     "candles": json, "intraday": timeframe.isIntraday,
+                    "timeframe": timeframe.rawValue,
                     "keepPlace": drawn?.symbol == symbol,
                     "extendedHours": SymbolCatalog.hasExtendedHours(symbol),
                 ])
@@ -245,6 +262,7 @@ struct ChartView: View {
                 "loadDrawings(symbol, json)",
                 arguments: ["symbol": symbol, "json": store.json(for: symbol)])
             message = nil
+            isReloading = false
             await refreshOverlays()
         } catch {
             if !Task.isCancelled { message = error.localizedDescription }
