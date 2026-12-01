@@ -23,19 +23,13 @@ struct MainView: View {
         .toolbar(removing: .title)
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                Button {
-                    isSearching = true
-                } label: {
-                    Label(symbol, systemImage: "magnifyingglass").labelStyle(.titleAndIcon)
-                }
-                .keyboardShortcut("k")
-                .help("Search symbols (⌘K)")
-                .popover(isPresented: $isSearching, arrowEdge: .bottom) {
-                    SymbolSearch(backend: backend) { picked in
-                        symbol = picked
-                        isSearching = false
-                    }
-                }
+                SearchPill { isSearching = true }
+                    .keyboardShortcut("k")
+                    .help("Search symbols (⌘K)")
+            }
+            ToolbarSpacer(placement: .navigation)
+            ToolbarItem(placement: .navigation) {
+                Text(symbol).font(.headline).padding(.horizontal, 6)
             }
             ToolbarItem {
                 Picker("Timeframe", selection: $timeframe) {
@@ -59,6 +53,21 @@ struct MainView: View {
             }
             ToolbarItem {
                 Toggle("Watchlist", systemImage: "sidebar.trailing", isOn: $showsWatchlist)
+            }
+        }
+        .overlay {
+            if isSearching {
+                ZStack {
+                    Color.black.opacity(0.35)
+                        .onTapGesture { isSearching = false }
+                    SymbolSearch(
+                        backend: backend,
+                        pick: { picked in
+                            symbol = picked
+                            isSearching = false
+                        },
+                        close: { isSearching = false })
+                }
             }
         }
         .inspector(isPresented: $showsWatchlist) {
