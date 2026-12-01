@@ -4,7 +4,7 @@ from kumo.data.candle import Candle
 
 
 class Gap(NamedTuple):
-    index: int  # middle candle; the gap is known once the next bar closes
+    index: int  # the candle before it is the first one; known once the last candle closes
     direction: Literal["up", "down"]
     low: float
     high: float
@@ -13,30 +13,36 @@ class Gap(NamedTuple):
     dead_at: int | None  # first bar that closed through the far edge
 
 
-def find_gaps(candles: list[Candle], min_size: float = 0.0) -> list[Gap]:
-    """Three-candle fair value gaps with fill state.
+def find_gaps(
+    candles: list[Candle], min_size: float = 0.0, candle_count: Literal[2, 3] = 3
+) -> list[Gap]:
+    """Price gaps with fill state.
 
-    Up: the third low is above the first high. Down: the third high is below the
-    first low. The gap must be strictly larger than 0 and at least `min_size`
-    (price units), so touching wicks are not gaps. Later bars shrink the zone to
-    its unfilled part, and a close through the far edge kills it.
+    Three candles (the usual fair value gap): the third low is above the first high, or
+    the third high below the first low; `index` is the middle candle. Two candles: the
+    same between neighbours, so nothing traded in between; `index` is the second.
+
+    The gap must be strictly larger than 0 and at least `min_size` (price units), so
+    touching wicks are not gaps. Later bars shrink the zone to its unfilled part, and a
+    close through the far edge kills it.
     """
     gaps = []
-    for index in range(1, len(candles) - 1):
-        first, third = candles[index - 1], candles[index + 1]
-        if third.low - first.high > 0 and third.low - first.high >= min_size:
-            gap = Gap(index, "up", first.high, third.low, first.high, third.low, None)
-        elif first.low - third.high > 0 and first.low - third.high >= min_size:
-            gap = Gap(index, "down", third.high, first.low, third.high, first.low, None)
+    for index in range(1, len(candles) - (candle_count - 2)):
+        last_index = index + candle_count - 2
+        first, last = candles[index - 1], candles[last_index]
+        if last.low - first.high > 0 and last.low - first.high >= min_size:
+            gap = Gap(index, "up", first.high, last.low, first.high, last.low, None)
+        elif first.low - last.high > 0 and first.low - last.high >= min_size:
+            gap = Gap(index, "down", last.high, first.low, last.high, first.low, None)
         else:
             continue
-        gaps.append(_fill(gap, candles))
+        gaps.append(_fill(gap, candles, last_index + 1))
     return gaps
 
 
-def _fill(gap: Gap, candles: list[Candle]) -> Gap:
+def _fill(gap: Gap, candles: list[Candle], start: int) -> Gap:
     low, high = gap.low, gap.high
-    for index in range(gap.index + 2, len(candles)):
+    for index in range(start, len(candles)):
         candle = candles[index]
         if gap.direction == "up":
             high = max(low, min(high, candle.low))

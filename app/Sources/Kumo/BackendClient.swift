@@ -33,7 +33,8 @@ nonisolated struct BackendClient {
 
     /// `/candles` and `/overlays` take the same range, so their bar times line up.
     func rangeRequest(
-        _ path: String, symbol: String, timeframe: Timeframe, end: Date
+        _ path: String, symbol: String, timeframe: Timeframe, end: Date,
+        extra: [URLQueryItem] = []
     ) throws -> URLRequest {
         let start = end.addingTimeInterval(-timeframe.lookback)
         var request = try request(
@@ -43,7 +44,7 @@ nonisolated struct BackendClient {
                 URLQueryItem(name: "timeframe", value: timeframe.rawValue),
                 URLQueryItem(name: "start", value: String(Int(start.timeIntervalSince1970))),
                 URLQueryItem(name: "end", value: String(Int(end.timeIntervalSince1970))),
-            ])
+            ] + extra)
         // The first fetch of a symbol downloads its whole history.
         request.timeoutInterval = 180
         return request
@@ -55,15 +56,22 @@ nonisolated struct BackendClient {
     }
 
     /// Raw JSON: the chart page reads it directly.
-    func overlays(symbol: String, timeframe: Timeframe, end: Date) async throws -> String {
-        let data = try await fetch("/overlays", symbol: symbol, timeframe: timeframe, end: end)
+    func overlays(
+        symbol: String, timeframe: Timeframe, end: Date, gapCandles: Int
+    ) async throws -> String {
+        let data = try await fetch(
+            "/overlays", symbol: symbol, timeframe: timeframe, end: end,
+            extra: [URLQueryItem(name: "gap_candles", value: String(gapCandles))])
         return String(decoding: data, as: UTF8.self)
     }
 
     private func fetch(
-        _ path: String, symbol: String, timeframe: Timeframe, end: Date
+        _ path: String, symbol: String, timeframe: Timeframe, end: Date,
+        extra: [URLQueryItem] = []
     ) async throws -> Data {
-        try await send(rangeRequest(path, symbol: symbol, timeframe: timeframe, end: end))
+        try await send(
+            rangeRequest(
+                path, symbol: symbol, timeframe: timeframe, end: end, extra: extra))
     }
 
     /// "up", "down", or nil before the first break of structure.

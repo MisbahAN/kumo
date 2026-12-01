@@ -63,3 +63,15 @@ def test_bearish_gap_fills_from_below() -> None:
     bars = candles((18, 12), (12, 6), (10, 8), (9, 11, 8.5, 9.5), (9.5, 13, 9, 12.5))
     (gap,) = find_gaps(bars)
     assert (gap.unfilled_low, gap.unfilled_high, gap.dead_at) == (12, 12, 4)
+
+
+def test_two_candle_gap_is_between_neighbours() -> None:
+    bars = candles((10, 8), (14, 11), (15, 12))
+    found = find_gaps(bars, candle_count=2)
+    assert [(g.index, g.low, g.high) for g in found] == [(1, 10, 11)]
+    assert found[0].unfilled_high == 11  # the later bar never came back
+
+
+def test_two_candle_gap_fills_from_the_next_bar() -> None:
+    bars = candles((10, 8), (14, 11), (12, 10.5))
+    assert find_gaps(bars, candle_count=2)[0].unfilled_high == 10.5

@@ -177,7 +177,7 @@
     "/overlays": {
       "get": {
         "summary": "Get Overlays",
-        "description": "All Smart Money overlays for the range; the app toggles them.\n\n`equal_tolerance_pct` is how close two highs or lows must be, in percent of the last close,\nto count as equal. `swing_rule` picks how swings are found: TJR's `two_candle` or `fractal`.",
+        "description": "All Smart Money overlays for the range; the app toggles them.\n\n`equal_tolerance_pct` is how close two highs or lows must be, in percent of the last close,\nto count as equal. `gap_candles` is 3 for fair value gaps, 2 for plain price gaps.\n`swing_rule` picks how swings are found: TJR's `two_candle` or `fractal`.",
         "operationId": "get_overlays_overlays_get",
         "parameters": [
           {
@@ -237,6 +237,20 @@
               "type": "string",
               "default": "two_candle",
               "title": "Swing Rule"
+            }
+          },
+          {
+            "name": "gap_candles",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                2,
+                3
+              ],
+              "type": "integer",
+              "default": 3,
+              "title": "Gap Candles"
             }
           },
           {
