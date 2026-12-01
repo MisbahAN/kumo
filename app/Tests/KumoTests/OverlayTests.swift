@@ -45,11 +45,23 @@ struct OverlayTests {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
         let noon = Date(timeIntervalSince1970: 43_200)
-        let bounds = OverlayRange.custom.bounds(
-            now: noon, from: noon, to: noon, calendar: calendar)
-        #expect(bounds.from == 0)
-        #expect(bounds.to == 86_399)
-        #expect(OverlayRange.all.bounds(now: noon, from: noon, to: noon).from == nil)
+        var choice = OverlayRange.Choice(
+            range: .custom, count: 3, unit: .hours, from: noon, to: noon)
+        let days = OverlayRange.bounds(choice, latest: noon, calendar: calendar)
+        #expect(days.from == 0)
+        #expect(days.to == 86_399)
+        choice.range = .all
+        #expect(OverlayRange.bounds(choice, latest: noon).from == nil)
+    }
+
+    @Test(arguments: zip(OverlayRange.Unit.allCases, [3_600, 86_400, 604_800]))
+    func recentRangeCountsBackFromTheLatestBar(unit: OverlayRange.Unit, seconds: Int) {
+        let latest = Date(timeIntervalSince1970: 10_000_000)
+        let choice = OverlayRange.Choice(
+            range: .recent, count: 2, unit: unit, from: latest, to: latest)
+        let bounds = OverlayRange.bounds(choice, latest: latest)
+        #expect(bounds.from == 10_000_000 - 2 * seconds)
+        #expect(bounds.to == nil)
     }
 
     @Test func sessionsGetARedStartLine() throws {
