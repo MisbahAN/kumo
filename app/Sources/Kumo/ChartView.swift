@@ -31,11 +31,15 @@ struct ChartView: View {
     /// Shown over the chart; nil once candles are drawn.
     @State private var message: String? = ""
 
-    init(backend: Backend, symbol: String, timeframe: Timeframe) {
+    /// The chart beside the main one: no tools, drawings shown but not edited.
+    private let isSecondary: Bool
+
+    init(backend: Backend, symbol: String, timeframe: Timeframe, isSecondary: Bool = false) {
+        self.isSecondary = isSecondary
         self.backend = backend
         self.symbol = symbol
         self.timeframe = timeframe
-        let store = DrawingStore()
+        let store = DrawingStore(isReadOnly: isSecondary)
         let configuration = WebPage.Configuration()
         configuration.userContentController.add(store, name: "drawings")
         _store = State(initialValue: store)
@@ -55,13 +59,15 @@ struct ChartView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            DrawingRail(
-                armedTool: store.armedTool,
-                arm: { kind in run("drawings.setTool(kind)", ["kind": kind ?? NSNull()]) },
-                isRevealing: store.isRevealing,
-                toggleReveal: { run(store.isRevealing ? "clearReveal()" : "startReveal()") },
-                removeAll: { run("drawings.clear()") })
-            Divider()
+            if !isSecondary {
+                DrawingRail(
+                    armedTool: store.armedTool,
+                    arm: { kind in run("drawings.setTool(kind)", ["kind": kind ?? NSNull()]) },
+                    isRevealing: store.isRevealing,
+                    toggleReveal: { run(store.isRevealing ? "clearReveal()" : "startReveal()") },
+                    removeAll: { run("drawings.clear()") })
+                Divider()
+            }
             chart
         }
     }
@@ -72,11 +78,15 @@ struct ChartView: View {
             .webViewBackForwardNavigationGestures(.disabled)
             .webViewMagnificationGestures(.disabled)
             .toolbar {
-                ToolbarItem {
-                    Button("Candle Colors", systemImage: "paintpalette") { isEditingCandles = true }
+                if !isSecondary {
+                    ToolbarItem {
+                        Button("Candle Colors", systemImage: "paintpalette") {
+                            isEditingCandles = true
+                        }
                         .popover(isPresented: $isEditingCandles) {
                             CandleStyleEditor().frame(width: 340, height: 220)
                         }
+                    }
                 }
             }
             .overlay {
@@ -89,7 +99,7 @@ struct ChartView: View {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                if showsTrend, message == nil {
+                if showsTrend, !isSecondary, message == nil {
                     TrendTable(client: client, symbol: symbol)
                         // Clear of the price axis.
                         .padding(.top, 8)
@@ -97,6 +107,12 @@ struct ChartView: View {
                 }
             }
             .task { await loadPage() }
+            .onReceive(NotificationCenter.default.publisher(for: DrawingStore.saved)) { note in
+                guard isSecondary, note.object as? String == symbol, message == nil else { return }
+                run(
+                    "loadDrawings(symbol, json)",
+                    ["symbol": symbol, "json": store.json(for: symbol)])
+            }
             .task(
                 id: Query(
                     symbol: symbol, timeframe: timeframe, port: client?.handshake.port,
@@ -122,6 +138,7 @@ struct ChartView: View {
             applyRange()
             applyOverlayColors()
             run("setNewsShown(shown)", ["shown": showsNews])
+            if isSecondary { run("drawings.setInteractive(false)") }
             isPageReady = true
         } catch {
             message = error.localizedDescription
