@@ -72,3 +72,13 @@ def get_trend(bars: list[Candle]) -> dict:
 
 def test_trend_is_empty_before_any_break() -> None:
     assert get_trend(candles((10, 8), (11, 9))) == {"direction": None}
+
+
+def test_gap_size_arrives_as_a_query_string() -> None:
+    with TestClient(create_app("t", lambda: FakeSource(candles((10, 8), (14, 11))))) as client:
+        params = {"symbol": "NVDA", "timeframe": "1h", "start": 0, "end": 10}
+        headers = {"X-Kumo-Token": "t"}
+        two = client.get("/overlays", params=params | {"gap_candles": 2}, headers=headers)
+        four = client.get("/overlays", params=params | {"gap_candles": 4}, headers=headers)
+    assert [g["low"] for g in two.json()["gaps"]] == [10]
+    assert four.status_code == 422
