@@ -63,10 +63,11 @@
 
   let overlays = null, isIntraday = false, enabled = [], range = {}, shapes = [], redraw = () => {};
 
-  function drawShapes({ context, mediaSize }) {
+  function drawShapes({ context, mediaSize }, vlines) {
     const x = (ts) => chart.timeScale().timeToCoordinate(toNewYork(ts));
     context.font = "10px -apple-system";
     for (const s of shapes) {
+      if ((s.kind === "vline") !== vlines) continue;
       const left = x(s.from), right = s.to === null ? mediaSize.width : x(s.to);
       const top = series.priceToCoordinate(s.top), bottom = series.priceToCoordinate(s.bottom);
       if (left === null || right === null || top === null || bottom === null) continue;
@@ -87,18 +88,29 @@
         context.moveTo(left, top);
         context.lineTo(right, top);
         context.stroke();
+      } else if (s.kind === "vline") {
+        context.setLineDash([2, 3]);
+        context.beginPath();
+        context.moveTo(left, 0);
+        context.lineTo(left, mediaSize.height);
+        context.stroke();
+        context.setLineDash([]);
       }
       const y = s.kind === "text" ? top + (s.above ? -6 : 12) : top - 2;
       if (s.text) context.fillText(s.text, left + 2, y);
     }
   }
 
+  const layer = (zOrder, vlines) => ({
+    zOrder: () => zOrder,
+    renderer: () => ({
+      draw: (target) => target.useMediaCoordinateSpace((space) => drawShapes(space, vlines)),
+    }),
+  });
   series.attachPrimitive({
     attached: ({ requestUpdate }) => (redraw = requestUpdate),
-    paneViews: () => [{
-      zOrder: () => "bottom",
-      renderer: () => ({ draw: (target) => target.useMediaCoordinateSpace(drawShapes) }),
-    }],
+    // Session lines sit above the grid, which would otherwise hide them at day breaks.
+    paneViews: () => [layer("bottom", false), layer("normal", true)],
   });
 
   function refreshShapes() {
