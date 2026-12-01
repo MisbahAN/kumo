@@ -52,19 +52,15 @@ struct SymbolSearch: View {
     let pick: (String) -> Void
     let close: () -> Void
 
-    @AppStorage(SavedSymbols.key) private var stored = SavedSymbols.defaults
     @State private var query = ""
     @State private var filter = SymbolFilter.all
     @State private var matches: [SymbolMatch] = []
     @State private var message = ""
     @FocusState private var isTyping: Bool
 
-    /// With nothing typed, the watchlist is offered.
+    /// With nothing typed, popular symbols are offered.
     private var rows: [SymbolMatch] {
-        guard query.isEmpty else { return matches.filter { filter.keeps($0.kind) } }
-        return SavedSymbols(stored: stored).symbols.map {
-            SymbolMatch(symbol: $0, name: "In your watchlist", exchange: "", kind: "")
-        }
+        (query.isEmpty ? SymbolCatalog.popular : matches).filter { filter.keeps($0.kind) }
     }
 
     var body: some View {
@@ -101,7 +97,7 @@ struct SymbolSearch: View {
                 .font(.title3)
                 .focused($isTyping)
                 .onSubmit {
-                    if let first = rows.first { pick(first.symbol) }
+                    if let first = rows.first { choose(first) }
                 }
             if !query.isEmpty {
                 Button("Clear") { query = "" }.foregroundStyle(.secondary)
@@ -130,12 +126,12 @@ struct SymbolSearch: View {
 
     private func row(_ match: SymbolMatch) -> some View {
         Button {
-            pick(match.symbol)
+            choose(match)
         } label: {
             HStack(spacing: 14) {
                 SymbolAvatar(symbol: match.symbol)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(match.symbol).font(.title3)
+                    Text(SymbolCatalog.ticker(match.symbol)).font(.title3)
                     HStack(spacing: 8) {
                         Text(match.name).lineLimit(1).foregroundStyle(.secondary)
                         if !match.kind.isEmpty {
@@ -154,6 +150,11 @@ struct SymbolSearch: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+    }
+
+    private func choose(_ match: SymbolMatch) {
+        SymbolCatalog.remember(match)
+        pick(match.symbol)
     }
 
     private func search() async {
@@ -192,7 +193,7 @@ struct SymbolAvatar: View {
     }
 
     var body: some View {
-        Text(symbol.prefix(1))
+        Text(SymbolCatalog.ticker(symbol).prefix(1))
             .font(.title3.weight(.semibold))
             .foregroundStyle(.white)
             .frame(width: 36, height: 36)
