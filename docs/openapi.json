@@ -343,7 +343,7 @@
     "/setups": {
       "get": {
         "summary": "Get Setups",
-        "description": "TJR trades over the intraday history. Historical rules, not advice; news days not\nfiltered.",
+        "description": "TJR trades over the intraday history. Historical rules, not advice.",
         "operationId": "get_setups_setups_get",
         "parameters": [
           {
@@ -362,6 +362,16 @@
             "schema": {
               "type": "integer",
               "title": "End"
+            }
+          },
+          {
+            "name": "skip_news",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Skip News"
             }
           },
           {
@@ -406,7 +416,7 @@
     "/backtest": {
       "get": {
         "summary": "Get Backtest",
-        "description": "TJR over all the 5m history held. Historical rules, not advice; news days not filtered.",
+        "description": "TJR over all the 5m history held. Historical rules, not advice.",
         "operationId": "get_backtest_backtest_get",
         "parameters": [
           {
@@ -470,6 +480,16 @@
               "minimum": 0,
               "default": 1,
               "title": "Slippage Ticks"
+            }
+          },
+          {
+            "name": "skip_news",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Skip News"
             }
           },
           {
@@ -609,6 +629,10 @@
           "still_open": {
             "type": "integer",
             "title": "Still Open"
+          },
+          "news_unchecked": {
+            "type": "boolean",
+            "title": "News Unchecked"
           }
         },
         "type": "object",
@@ -620,7 +644,8 @@
           "out_of_sample",
           "trades",
           "too_small",
-          "still_open"
+          "still_open",
+          "news_unchecked"
         ],
         "title": "BacktestOut"
       },

@@ -3,6 +3,9 @@ import SwiftUI
 
 /// Under the chart: money settings, a Run button, both periods side by side, equity.
 struct BacktestPanel: View {
+    /// Shared with the chart, so its trades match the results.
+    static let skipsNewsKey = "skipsNews"
+
     let backend: Backend
     let symbol: String
 
@@ -10,6 +13,7 @@ struct BacktestPanel: View {
     @AppStorage("backtestRisk") private var riskPercent = 1.0
     @AppStorage("backtestCommission") private var commission = 2.0
     @AppStorage("backtestSlippage") private var slippageTicks = 1.0
+    @AppStorage(BacktestPanel.skipsNewsKey) private var skipsNews = true
     @AppStorage(Overlay.key) private var overlays = Overlay.defaults
 
     @State private var result: Backtest?
@@ -49,6 +53,9 @@ struct BacktestPanel: View {
             field("Risk %", $riskPercent)
             field("Commission $", $commission)
             field("Slippage ticks", $slippageTicks)
+            Toggle("Skip news days", isOn: $skipsNews)
+                .toggleStyle(.checkbox)
+                .help("No trades on CPI, jobs, PPI or Fed decision days")
             GridRow {
                 Button(isRunning ? "Running…" : "Run") { Task { await run() } }
                     .keyboardShortcut(.return)
@@ -152,7 +159,9 @@ struct BacktestPanel: View {
         if count < 30 {
             warnings.append("Only \(count) \(count == 1 ? "trade" : "trades"): too few to judge.")
         }
-        warnings.append("News days are not filtered.")
+        if result.newsUnchecked {
+            warnings.append("News calendar ends before this data does.")
+        }
         if result.tooSmall > 0 {
             warnings.append("\(result.tooSmall) skipped: risk too small for one contract.")
         }
@@ -175,7 +184,7 @@ struct BacktestPanel: View {
                 symbol: asked, end: .now,
                 settings: BacktestSettings(
                     balance: balance, riskPercent: riskPercent, commission: commission,
-                    slippageTicks: slippageTicks))
+                    slippageTicks: slippageTicks, skipsNews: skipsNews))
             // The symbol may have changed while waiting.
             guard asked == symbol else { return }
             result = found
