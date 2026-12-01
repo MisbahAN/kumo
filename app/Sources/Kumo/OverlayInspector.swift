@@ -8,6 +8,8 @@ enum Overlay: String, CaseIterable, Identifiable {
     static let key = "overlays"
     static let defaults = "gaps,orderBlocks,structure"
     static let gapCandlesKey = "gapCandles"
+    /// Its own switch, on by default even for choices saved before it existed.
+    static let newsKey = "showsNews"
 
     static func names(in stored: String) -> [String] {
         stored.split(separator: ",").map(String.init)
@@ -50,6 +52,7 @@ struct OverlayInspector: View {
     @AppStorage(Overlay.key) private var enabled = Overlay.defaults
     @AppStorage(Overlay.gapCandlesKey) private var gapCandles = 2
     @AppStorage(TrendTable.key) private var showsTrend = true
+    @AppStorage(Overlay.newsKey) private var showsNews = true
 
     var body: some View {
         Form {
@@ -75,6 +78,7 @@ struct OverlayInspector: View {
                             .padding(.leading, 18)
                     }
                 }
+                Toggle("News releases", isOn: $showsNews)
                 Toggle("Trend table", isOn: $showsTrend)
             }
             OverlayColorPickers()

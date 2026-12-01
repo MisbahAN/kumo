@@ -4,7 +4,8 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel
 
 from kumo.api.candles import load_candles
-from kumo.data.candle import Timeframe
+from kumo.data.candle import Candle, Timeframe
+from kumo.data.resample import NEW_YORK
 from kumo.detectors.equilibrium import find_equilibria
 from kumo.detectors.fvg import find_gaps, first_full_fill
 from kumo.detectors.order_blocks import find_order_blocks, first_return
@@ -12,6 +13,7 @@ from kumo.detectors.sessions import find_session_ranges
 from kumo.detectors.structure import find_breaks
 from kumo.detectors.sweeps import find_sweeps
 from kumo.detectors.swings import SwingRule, find_swings
+from kumo.strategy.news_days import RELEASES
 
 router = APIRouter()
 
@@ -98,6 +100,24 @@ async def get_trend(
     return TrendOut(direction=breaks[-1].direction if breaks else None)
 
 
+class NewsOut(BaseModel):
+    name: str
+    start_ts: int
+    end_ts: int
+
+
+def _news(candles: list[Candle]) -> list[NewsOut]:
+    """Releases on the days the candles cover."""
+    if not candles:
+        return []
+    first, last = (c.ts.astimezone(NEW_YORK).date() for c in (candles[0], candles[-1]))
+    return [
+        NewsOut(name=r.name, start_ts=int(r.start.timestamp()), end_ts=int(r.end.timestamp()))
+        for r in RELEASES
+        if first <= r.start.date() <= last
+    ]
+
+
 class Overlays(BaseModel):
     gaps: list[GapOut]
     order_blocks: list[OrderBlockOut]
@@ -106,6 +126,7 @@ class Overlays(BaseModel):
     sweeps: list[SweepOut]
     equilibria: list[EquilibriumOut]
     sessions: list[SessionOut]
+    news: list[NewsOut]
 
 
 @router.get("/overlays")
@@ -129,6 +150,7 @@ async def get_overlays(
     ts = [int(candle.ts.timestamp()) for candle in candles]
     tolerance = candles[-1].close * equal_tolerance_pct / 100 if candles else 0.0
     return Overlays(
+        news=_news(candles),
         gaps=[
             GapOut(
                 ts=ts[g.index],

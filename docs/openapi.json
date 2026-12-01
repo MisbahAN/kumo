@@ -935,6 +935,29 @@
         ],
         "title": "MatchOut"
       },
+      "NewsOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start_ts": {
+            "type": "integer",
+            "title": "Start Ts"
+          },
+          "end_ts": {
+            "type": "integer",
+            "title": "End Ts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "start_ts",
+          "end_ts"
+        ],
+        "title": "NewsOut"
+      },
       "OrderBlockOut": {
         "properties": {
           "ts": {
@@ -1039,6 +1062,13 @@
             },
             "type": "array",
             "title": "Sessions"
+          },
+          "news": {
+            "items": {
+              "$ref": "#/components/schemas/NewsOut"
+            },
+            "type": "array",
+            "title": "News"
           }
         },
         "type": "object",
@@ -1049,7 +1079,8 @@
           "breaks",
           "sweeps",
           "equilibria",
-          "sessions"
+          "sessions",
+          "news"
         ],
         "title": "Overlays"
       },
