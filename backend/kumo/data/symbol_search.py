@@ -15,7 +15,7 @@ type Quotes = Callable[[str], list[dict]]
 
 
 def _yahoo_quotes(query: str) -> list[dict]:
-    return yf.Search(query, max_results=10, news_count=0).quotes
+    return yf.Search(query, max_results=30, news_count=0).quotes
 
 
 def search_symbols(query: str, quotes: Quotes = _yahoo_quotes) -> list[SymbolMatch]:
