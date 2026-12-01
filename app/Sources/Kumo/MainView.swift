@@ -43,7 +43,7 @@ struct MainView: View {
             }
         }
         .inspector(isPresented: $showsInspector) {
-            ContentUnavailableView("No settings yet", systemImage: "slider.horizontal.3")
+            OverlayInspector()
                 .inspectorColumnWidth(min: 220, ideal: 260, max: 400)
         }
     }

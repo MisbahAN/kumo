@@ -23,7 +23,7 @@ struct CandlesTests {
 
     @Test func requestEncodesSymbolAndRange() throws {
         let end = Date(timeIntervalSince1970: 1_000_000)
-        let request = try client.candlesRequest(symbol: "ES=F", timeframe: .m1, end: end)
+        let request = try client.rangeRequest("/candles", symbol: "ES=F", timeframe: .m1, end: end)
         #expect(
             request.url?.absoluteString
                 == "http://127.0.0.1:51234/candles?symbol=ES%3DF&timeframe=1m&start=395200&end=1000000"

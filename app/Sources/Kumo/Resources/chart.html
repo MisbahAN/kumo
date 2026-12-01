@@ -8,6 +8,7 @@
 </style>
 <div id="chart"></div>
 <script>/*LIBRARY*/</script>
+<script>/*OVERLAYS*/</script>
 <script>
   const chart = LightweightCharts.createChart(document.getElementById("chart"), {
     autoSize: true,
@@ -29,7 +30,61 @@
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) / 1000;
   }
 
+  let overlays = null, isIntraday = false, enabled = [], shapes = [], redraw = () => {};
+
+  function drawShapes({ context, mediaSize }) {
+    const x = (ts) => chart.timeScale().timeToCoordinate(toNewYork(ts));
+    context.font = "10px -apple-system";
+    for (const s of shapes) {
+      const left = x(s.from), right = s.to === null ? mediaSize.width : x(s.to);
+      const top = series.priceToCoordinate(s.top), bottom = series.priceToCoordinate(s.bottom);
+      if (left === null || right === null || top === null || bottom === null) continue;
+      if (right < -40 || left > mediaSize.width) continue;
+      context.fillStyle = context.strokeStyle = s.color;
+      if (s.kind === "box") {
+        context.globalAlpha = 0.14;
+        context.fillRect(left, top, Math.max(right - left, 1), Math.max(bottom - top, 1));
+        context.globalAlpha = 1;
+      } else if (s.kind === "line") {
+        context.beginPath();
+        context.moveTo(left, top);
+        context.lineTo(right, top);
+        context.stroke();
+      }
+      const y = s.kind === "text" ? top + (s.above ? -6 : 12) : top - 2;
+      if (s.text) context.fillText(s.text, left + 2, y);
+    }
+  }
+
+  series.attachPrimitive({
+    attached: ({ requestUpdate }) => (redraw = requestUpdate),
+    paneViews: () => [{
+      zOrder: () => "bottom",
+      renderer: () => ({ draw: (target) => target.useMediaCoordinateSpace(drawShapes) }),
+    }],
+  });
+
+  function refreshShapes() {
+    const names = isIntraday ? enabled : enabled.filter((n) => n !== "sessions");
+    shapes = overlays ? overlayShapes(overlays, names) : [];
+    redraw();
+  }
+
+  function setOverlays(json) {
+    overlays = JSON.parse(json);
+    refreshShapes();
+  }
+
+  function setEnabled(names) {
+    enabled = names;
+    refreshShapes();
+  }
+
   function show(candles, intraday) {
+    overlays = null;
+    // Session boxes mean nothing on daily bars and up.
+    isIntraday = intraday;
+    refreshShapes();
     const bars = JSON.parse(candles).map((c) => ({ ...c, time: toNewYork(c.ts) }));
     chart.applyOptions({ timeScale: { timeVisible: intraday, secondsVisible: false } });
     series.setData(bars);
