@@ -43,3 +43,14 @@ def test_two_candle_swing_breaks_on_the_close() -> None:
     lead = [(10, 12, 9, 11), (11, 14, 10, 13), (13, 13.5, 11, 12)]  # swing high 14, known at 2
     assert find_breaks(candles(*lead, (12, 16, 12, 13.9))) == []
     assert find_breaks(candles(*lead, (12, 16, 12, 15))) == [Break(3, "bos", "up", 14, 1)]
+
+
+def test_after_a_wick_above_the_high_the_close_must_pass_the_wick() -> None:
+    # Swing high 14, then a wick to 16 that closes back, then a close between them.
+    lead = [(10, 11, 9, 10.5), (10.5, 14, 10, 13), (13, 13.5, 11, 11.5), (11.5, 12, 10, 11)]
+    swept = (11, 16, 10.5, 12)
+    between = (12, 15.5, 11.5, 15)
+    beyond = (15, 17, 14.5, 16.5)
+    assert find_breaks(candles(*lead, swept, between)) == []
+    (found,) = find_breaks(candles(*lead, swept, between, beyond))
+    assert (found.index, found.level, found.swing_index) == (6, 16, 4)
