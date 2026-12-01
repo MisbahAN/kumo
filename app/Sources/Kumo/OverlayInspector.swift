@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The overlay switches. The raw value is the name `overlays.js` knows.
 enum Overlay: String, CaseIterable, Identifiable {
-    case gaps, orderBlocks, structure, sweeps, equilibrium, sessions
+    case gaps, orderBlocks, structure, sweeps, equilibrium, sessions, setups
 
     /// One stored string, "gaps,sessions", so the chart can watch a single value.
     static let key = "overlays"
@@ -22,6 +22,7 @@ enum Overlay: String, CaseIterable, Identifiable {
         case .sweeps: "Liquidity sweeps"
         case .equilibrium: "Equilibrium"
         case .sessions: "Sessions (intraday)"
+        case .setups: "TJR entry, stop, target (intraday)"
         }
     }
 }
@@ -66,6 +67,7 @@ struct OverlayInspector: View {
                 }
                 Toggle("Trend table", isOn: $showsTrend)
             }
+            OverlayColorPickers()
             Section("Overlay history") {
                 HistoryPicker()
             }

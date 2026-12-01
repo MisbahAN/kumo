@@ -10,6 +10,7 @@ struct ChartView: View {
     @AppStorage(CandleStyle.key) private var candleStyle = CandleStyle.blueBlack
     @State private var isEditingCandles = false
     @AppStorage(Overlay.key) private var enabledOverlays = Overlay.defaults
+    @AppStorage(OverlayColors.key) private var overlayColors = OverlayColors()
     @AppStorage(OverlayRange.key) private var range = OverlayRange.halfYear
     @AppStorage(OverlayRange.countKey) private var rangeCount = 5
     @AppStorage(OverlayRange.unitKey) private var rangeUnit = OverlayRange.Unit.days
@@ -98,6 +99,7 @@ struct ChartView: View {
             .onChange(of: candleStyle) { Task { await applyColors() } }
             .onChange(of: enabledOverlays) { Task { await applyOverlayChoice() } }
             .onChange(of: choice) { applyRange() }
+            .onChange(of: overlayColors) { applyOverlayColors() }
     }
 
     private func loadPage() async {
@@ -106,6 +108,7 @@ struct ChartView: View {
             await applyColors()
             await applyOverlayChoice()
             applyRange()
+            applyOverlayColors()
             isPageReady = true
         } catch {
             message = error.localizedDescription
@@ -142,6 +145,10 @@ struct ChartView: View {
         run(
             "setRange(from, to)",
             ["from": bounds.from ?? NSNull(), "to": bounds.to ?? NSNull()])
+    }
+
+    private func applyOverlayColors() {
+        run("setOverlayColors(colors)", ["colors": overlayColors.nameToHex])
     }
 
     private func run(_ script: String, _ arguments: [String: Any] = [:]) {
@@ -185,6 +192,10 @@ struct ChartView: View {
             try Task.checkCancellation()
             _ = try await page.callJavaScript(
                 "setOverlays(json)", arguments: ["json": overlays])
+            // Last, since it needs three timeframes of history.
+            let setups = try await client.setups(symbol: symbol, end: end)
+            try Task.checkCancellation()
+            _ = try await page.callJavaScript("setSetups(json)", arguments: ["json": setups])
         } catch {
             if !Task.isCancelled { message = error.localizedDescription }
         }

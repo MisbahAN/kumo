@@ -73,6 +73,18 @@ nonisolated struct BackendClient {
         return try JSONDecoder().decode(Response.self, from: data).direction
     }
 
+    /// Raw JSON, like overlays. The first call downloads 5m, 15m and daily history.
+    func setups(symbol: String, end: Date) async throws -> String {
+        var request = try request(
+            "/setups",
+            query: [
+                URLQueryItem(name: "symbol", value: symbol),
+                URLQueryItem(name: "end", value: String(Int(end.timeIntervalSince1970))),
+            ])
+        request.timeoutInterval = 180
+        return String(decoding: try await send(request), as: UTF8.self)
+    }
+
     func search(_ query: String) async throws -> [SymbolMatch] {
         let request = try request("/search", query: [URLQueryItem(name: "query", value: query)])
         return try JSONDecoder().decode([SymbolMatch].self, from: try await send(request))

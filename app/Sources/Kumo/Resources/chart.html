@@ -73,7 +73,7 @@
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) / 1000;
   }
 
-  let overlays = null, isIntraday = false, enabled = [], range = {}, shapes = [], redraw = () => {};
+  let overlays = null, isIntraday = false, enabled = [], range = {}, shapes = [], setups = [], colors = {}, redraw = () => {};
 
   // An outlined tag stays readable over candles and zones without hiding much.
   function tag(context, text, x, y, color) {
@@ -88,10 +88,23 @@
 
   function drawShapes({ context, mediaSize }, front) {
     const x = (ts) => chart.timeScale().timeToCoordinate(toNewYork(ts));
+    // Trades are timed on 5m bars, so find the bar on screen that holds that moment.
+    const holding = (ts) => {
+      const data = series.data(), time = toNewYork(ts);
+      if (!data.length || time < data[0].time) return null;
+      let low = 0, high = data.length - 1;
+      while (low < high) {
+        const middle = (low + high + 1) >> 1;
+        if (data[middle].time <= time) low = middle;
+        else high = middle - 1;
+      }
+      return chart.timeScale().timeToCoordinate(data[low].time);
+    };
     context.font = "700 10px -apple-system";
     for (const s of shapes) {
       if ((s.kind !== "box") !== front) continue;
-      const left = x(s.from), right = s.to === null ? mediaSize.width : x(s.to);
+      const at = s.snap ? holding : x;
+      const left = at(s.from), right = s.to === null ? mediaSize.width : at(s.to);
       const top = series.priceToCoordinate(s.top), bottom = series.priceToCoordinate(s.bottom);
       if (left === null || right === null || top === null || bottom === null) continue;
       if (right < -40 || left > mediaSize.width) continue;
@@ -150,7 +163,15 @@
 
   function refreshShapes() {
     const names = isIntraday ? enabled : enabled.filter((n) => n !== "sessions");
-    shapes = overlays ? overlayShapes(overlays, names, range) : [];
+    shapes = overlays ? overlayShapes(overlays, names, range, colors) : [];
+    // Entries are intraday; on daily bars and up they would be slivers.
+    if (isIntraday && enabled.includes("setups")) {
+      const shown = setups.filter((s) => s.entry_ts >= (range.from ?? -Infinity)
+        && s.entry_ts <= (range.to ?? Infinity));
+      shapes = shapes.concat(setupShapes(shown, {
+        takeProfit: colors.takeProfit ?? "#00bcd4", stopLoss: colors.stopLoss ?? "#787b86",
+      }));
+    }
     redraw();
   }
 
@@ -164,6 +185,16 @@
     refreshShapes();
   }
 
+  function setSetups(json) {
+    setups = JSON.parse(json);
+    refreshShapes();
+  }
+
+  function setOverlayColors(chosen) {
+    colors = chosen;
+    refreshShapes();
+  }
+
   function setEnabled(names) {
     enabled = names;
     refreshShapes();
@@ -171,6 +202,7 @@
 
   function show(candles, intraday) {
     overlays = null;
+    setups = [];
     // Session boxes mean nothing on daily bars and up.
     isIntraday = intraday;
     refreshShapes();
