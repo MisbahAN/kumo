@@ -52,4 +52,12 @@ struct SymbolSearchTests {
         #expect(SymbolLogo.of("ES=F") == .badge(text: "500", hex: "#131722"))
         #expect(SymbolLogo.of("MUN=F").url == nil)
     }
+
+    @Test(
+        arguments: zip(
+            ["NVDA", "BRK-B", "ES=F", "^GSPC", "BTC-USD", "EURUSD=X", "ASML.AS"],
+            [true, true, false, false, false, false, false]))
+    func onlyUSStocksHaveExtendedHours(symbol: String, expected: Bool) {
+        #expect(SymbolCatalog.hasExtendedHours(symbol) == expected)
+    }
 }

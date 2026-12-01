@@ -41,6 +41,13 @@ enum SymbolCatalog {
         return symbol
     }
 
+    /// US stocks and funds have a pre-market and after-hours; futures, currencies, crypto,
+    /// indices and listings abroad (`ASML.AS`) are left unshaded.
+    static func hasExtendedHours(_ symbol: String) -> Bool {
+        !symbol.contains("=") && !symbol.hasPrefix("^") && !symbol.hasSuffix("-USD")
+            && !symbol.contains(".")
+    }
+
     /// Names of searched symbols are remembered, so the watchlist can show them later.
     static func name(_ symbol: String, defaults: UserDefaults = .standard) -> String {
         popular.first { $0.symbol == symbol }?.name

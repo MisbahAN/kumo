@@ -209,10 +209,11 @@ struct ChartView: View {
             let json = String(decoding: try JSONEncoder().encode(candles), as: UTF8.self)
             // Same symbol: stay on the dates being looked at.
             _ = try await page.callJavaScript(
-                "show(candles, intraday, keepPlace)",
+                "show(candles, intraday, keepPlace, extendedHours)",
                 arguments: [
                     "candles": json, "intraday": timeframe.isIntraday,
                     "keepPlace": drawn?.symbol == symbol,
+                    "extendedHours": SymbolCatalog.hasExtendedHours(symbol),
                 ])
             drawn = (symbol, timeframe, end)
             if let last = candles.last {
