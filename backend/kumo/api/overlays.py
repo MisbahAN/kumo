@@ -139,6 +139,7 @@ async def get_overlays(
     equal_tolerance_pct: float = 0.05,
     swing_rule: SwingRule = "two_candle",
     gap_candles: int = Query(3, ge=2, le=3),
+    include_saved: bool = False,
 ) -> Overlays:
     """All Smart Money overlays for the range; the app toggles them.
 
@@ -146,7 +147,7 @@ async def get_overlays(
     to count as equal. `gap_candles` is 3 for fair value gaps, 2 for plain price gaps.
     `swing_rule` picks how swings are found: TJR's `two_candle` or `fractal`.
     """
-    candles = load_candles(request.app.state.source, symbol, timeframe, start, end)
+    candles = load_candles(request.app.state.source, symbol, timeframe, start, end, include_saved)
     ts = [int(candle.ts.timestamp()) for candle in candles]
     tolerance = candles[-1].close * equal_tolerance_pct / 100 if candles else 0.0
     blocks = find_order_blocks(candles, tolerance, swing_rule)

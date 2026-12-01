@@ -44,6 +44,8 @@ nonisolated struct BackendClient {
                 URLQueryItem(name: "timeframe", value: timeframe.rawValue),
                 URLQueryItem(name: "start", value: String(Int(start.timeIntervalSince1970))),
                 URLQueryItem(name: "end", value: String(Int(end.timeIntervalSince1970))),
+                // Bars saved on earlier days, beyond what Yahoo still serves.
+                URLQueryItem(name: "include_saved", value: "true"),
             ] + extra)
         // The first fetch of a symbol downloads its whole history.
         request.timeoutInterval = 180
