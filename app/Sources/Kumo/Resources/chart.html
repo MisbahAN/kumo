@@ -78,7 +78,7 @@
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) / 1000;
   }
 
-  let overlays = null, isIntraday = false, enabled = [], range = {}, shapes = [], setups = [], colors = {}, reveal = null, showsNews = true, redraw = () => {};
+  let overlays = null, isIntraday = false, enabled = [], range = {}, shapes = [], setups = [], colors = {}, reveal = null, showsNews = true, hasExtendedHours = false, redraw = () => {};
 
   // Centered on the part of the drawing in view. Labels are drawn in front of the
   // candles, with a thin white edge so wicks don't cross them out.
@@ -95,6 +95,27 @@
     context.fillText(s.text, x, y);
     context.textAlign = "start";
     context.lineWidth = 1;
+  }
+
+  // US stocks trade before 9:30 and after 4 pm New York; those bars get a grey background.
+  function isExtendedHour(time) {
+    const minutes = Math.floor((time % 86400) / 60);
+    return minutes < 9 * 60 + 30 || minutes >= 16 * 60;
+  }
+
+  function drawExtendedHours(context, mediaSize) {
+    const times = series.data(), view = chart.timeScale().getVisibleLogicalRange();
+    // From 4h up a bar holds both kinds of trading.
+    const step = times.length > 1 ? times.at(-1).time - times.at(-2).time : 0;
+    if (!view || !isIntraday || step >= 4 * 3600) return;
+    const spacing = chart.timeScale().options().barSpacing;
+    context.fillStyle = "rgba(19, 23, 34, 0.045)";
+    const last = Math.min(times.length - 1, Math.ceil(view.to));
+    for (let i = Math.max(0, Math.floor(view.from)); i <= last; i++) {
+      if (!isExtendedHour(times[i].time)) continue;
+      const center = chart.timeScale().timeToCoordinate(times[i].time);
+      if (center !== null) context.fillRect(center - spacing / 2, 0, spacing, mediaSize.height);
+    }
   }
 
   // Light red behind the candles for each news release: its window on intraday charts,
@@ -151,6 +172,7 @@
       return center + spacing * (Math.min((time - data[low].time) / length, 1) - 0.5);
     };
     context.font = "10px -apple-system";
+    if (!front && hasExtendedHours) drawExtendedHours(context, mediaSize);
     if (!front && showsNews) drawNews(context, mediaSize, within);
     // The region whose past zones are showing.
     const band = picking ?? reveal;
@@ -338,7 +360,8 @@
     return barTimes[Math.min(Math.max(middle, 0), barTimes.length - 1)];
   }
 
-  function show(candles, intraday, keepPlace) {
+  function show(candles, intraday, keepPlace, extendedHours) {
+    hasExtendedHours = extendedHours;
     const stayAt = keepPlace ? viewedMiddle() : null;
     overlays = null;
     setups = [];
