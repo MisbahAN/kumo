@@ -18,6 +18,8 @@ struct ChartView: View {
     @AppStorage(OverlayRange.unitKey) private var rangeUnit = OverlayRange.Unit.days
     /// Time of the newest bar on screen, which relative ranges count back from.
     @State private var latestBar = Date.now
+    /// What is on screen, so overlay settings can refresh without touching the candles.
+    @State private var drawn: (symbol: String, timeframe: Timeframe, end: Date)?
     @AppStorage(OverlayRange.fromKey) private var rangeFrom = Date.now.timeIntervalSince1970
     @AppStorage(OverlayRange.toKey) private var rangeTo = Date.now.timeIntervalSince1970
     @AppStorage(TrendTable.key) private var showsTrend = true
@@ -43,8 +45,6 @@ struct ChartView: View {
         let timeframe: Timeframe
         let port: Int?
         let isPageReady: Bool
-        let gapCandles: Int
-        let skipsNews: Bool
     }
 
     private var client: BackendClient? {
@@ -98,7 +98,7 @@ struct ChartView: View {
             .task(
                 id: Query(
                     symbol: symbol, timeframe: timeframe, port: client?.handshake.port,
-                    isPageReady: isPageReady, gapCandles: gapCandles, skipsNews: skipsNews)
+                    isPageReady: isPageReady)
             ) {
                 await loadCandles()
             }
@@ -106,6 +106,8 @@ struct ChartView: View {
             .onChange(of: enabledOverlays) { Task { await applyOverlayChoice() } }
             .onChange(of: choice) { applyRange() }
             .onChange(of: overlayColors) { applyOverlayColors() }
+            .onChange(of: gapCandles) { Task { await refreshOverlays() } }
+            .onChange(of: skipsNews) { Task { await refreshOverlays() } }
     }
 
     private func loadPage() async {
@@ -167,6 +169,26 @@ struct ChartView: View {
         }
     }
 
+    /// Overlays and trades for the candles on screen. Drawn after them, which should not
+    /// wait for the detectors.
+    private func refreshOverlays() async {
+        guard let client, let drawn else { return }
+        do {
+            let overlays = try await client.overlays(
+                symbol: drawn.symbol, timeframe: drawn.timeframe, end: drawn.end,
+                gapCandles: gapCandles)
+            guard self.drawn?.end == drawn.end else { return }
+            _ = try await page.callJavaScript("setOverlays(json)", arguments: ["json": overlays])
+            // Last, since it needs three timeframes of history.
+            let setups = try await client.setups(
+                symbol: drawn.symbol, end: drawn.end, skipsNews: skipsNews)
+            guard self.drawn?.end == drawn.end else { return }
+            _ = try await page.callJavaScript("setSetups(json)", arguments: ["json": setups])
+        } catch {
+            if !Task.isCancelled { message = error.localizedDescription }
+        }
+    }
+
     private func loadCandles() async {
         guard let client, isPageReady else { return }
         message = "Loading \(symbol)…"
@@ -180,9 +202,14 @@ struct ChartView: View {
                 return
             }
             let json = String(decoding: try JSONEncoder().encode(candles), as: UTF8.self)
+            // Same symbol: stay on the dates being looked at.
             _ = try await page.callJavaScript(
-                "show(candles, intraday)",
-                arguments: ["candles": json, "intraday": timeframe.isIntraday])
+                "show(candles, intraday, keepPlace)",
+                arguments: [
+                    "candles": json, "intraday": timeframe.isIntraday,
+                    "keepPlace": drawn?.symbol == symbol,
+                ])
+            drawn = (symbol, timeframe, end)
             if let last = candles.last {
                 latestBar = Date(timeIntervalSince1970: TimeInterval(last.ts))
                 applyRange()
@@ -192,17 +219,7 @@ struct ChartView: View {
                 "loadDrawings(symbol, json)",
                 arguments: ["symbol": symbol, "json": store.json(for: symbol)])
             message = nil
-            // Drawn after the candles, which should not wait for the detectors.
-            let overlays = try await client.overlays(
-                symbol: symbol, timeframe: timeframe, end: end, gapCandles: gapCandles)
-            try Task.checkCancellation()
-            _ = try await page.callJavaScript(
-                "setOverlays(json)", arguments: ["json": overlays])
-            // Last, since it needs three timeframes of history.
-            let setups = try await client.setups(
-                symbol: symbol, end: end, skipsNews: skipsNews)
-            try Task.checkCancellation()
-            _ = try await page.callJavaScript("setSetups(json)", arguments: ["json": setups])
+            await refreshOverlays()
         } catch {
             if !Task.isCancelled { message = error.localizedDescription }
         }

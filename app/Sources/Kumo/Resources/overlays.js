@@ -10,8 +10,13 @@ function setupShapes(setups, colors) {
       top: Math.max(price, s.entry), bottom: Math.min(price, s.entry),
     });
     return [
-      zone(s.target, colors.takeProfit, `${long ? "Long" : "Short"} TP ${ratio.toFixed(1)}R`),
+      zone(s.target, colors.takeProfit, `TP ${ratio.toFixed(1)}R`),
       zone(s.stop, colors.stopLoss, "SL"),
+      // Starts at the fill itself.
+      {
+        kind: "line", from: s.entry_ts, to: s.end_ts, snap: true, color: "#131722",
+        top: s.entry, bottom: s.entry, text: `${long ? "Long" : "Short"} entry`,
+      },
     ];
   });
 }
