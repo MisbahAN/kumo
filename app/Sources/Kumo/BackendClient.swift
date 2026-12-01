@@ -110,6 +110,18 @@ nonisolated struct BackendClient {
         return try Backtest.decode(try await send(request))
     }
 
+    /// GDELT can take a minute: the backend retries when it refuses.
+    func sentiment(symbol: String, name: String) async throws -> Sentiment {
+        var request = try request(
+            "/sentiment",
+            query: [
+                URLQueryItem(name: "symbol", value: symbol),
+                URLQueryItem(name: "name", value: name),
+            ])
+        request.timeoutInterval = 300
+        return try Sentiment.decode(try await send(request))
+    }
+
     func search(_ query: String) async throws -> [SymbolMatch] {
         let request = try request("/search", query: [URLQueryItem(name: "query", value: query)])
         return try JSONDecoder().decode([SymbolMatch].self, from: try await send(request))

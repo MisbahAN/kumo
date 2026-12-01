@@ -24,7 +24,7 @@ struct MainView: View {
             }
             .frame(minHeight: 300, maxHeight: .infinity)
             if showsResults {
-                BacktestPanel(backend: backend, symbol: symbol)
+                ResultsPanel(backend: backend, symbol: symbol)
                     .frame(maxWidth: .infinity, minHeight: 280, idealHeight: 290)
             }
         }

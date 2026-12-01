@@ -5,7 +5,9 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Header, HTTPException
 
 from kumo.api import backtest, candles, overlays, search, setups
+from kumo.api import sentiment as sentiment_api
 from kumo.data.cached_source import CachedSource
+from kumo.data.news_sentiment import NewsSentiment
 from kumo.data.symbol_search import SymbolMatch, search_symbols
 
 
@@ -13,6 +15,7 @@ def create_app(
     token: str,
     open_source: Callable[[], CachedSource],
     find_symbols: Callable[[str], list[SymbolMatch]] = search_symbols,
+    sentiment: NewsSentiment | None = None,
 ) -> FastAPI:
     """`open_source` runs on the event loop thread: the cache's SQLite connection is
     single-threaded, so every handler is `async def` and shares that thread.
@@ -36,6 +39,8 @@ def create_app(
     app.include_router(setups.router)
     app.include_router(backtest.router)
     app.state.search = find_symbols
+    app.include_router(sentiment_api.router)
+    app.state.sentiment = sentiment
 
     @app.get("/health")
     async def health() -> dict[str, str]:
