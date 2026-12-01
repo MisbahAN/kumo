@@ -61,7 +61,7 @@
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) / 1000;
   }
 
-  let overlays = null, isIntraday = false, enabled = [], shapes = [], redraw = () => {};
+  let overlays = null, isIntraday = false, enabled = [], range = {}, shapes = [], redraw = () => {};
 
   function drawShapes({ context, mediaSize }) {
     const x = (ts) => chart.timeScale().timeToCoordinate(toNewYork(ts));
@@ -103,12 +103,17 @@
 
   function refreshShapes() {
     const names = isIntraday ? enabled : enabled.filter((n) => n !== "sessions");
-    shapes = overlays ? overlayShapes(overlays, names) : [];
+    shapes = overlays ? overlayShapes(overlays, names, range) : [];
     redraw();
   }
 
   function setOverlays(json) {
     overlays = JSON.parse(json);
+    refreshShapes();
+  }
+
+  function setRange(from, to) {
+    range = { from, to };
     refreshShapes();
   }
 

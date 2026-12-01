@@ -1,6 +1,8 @@
 // Turns the /overlays response into shapes to draw. Pure, so tests can run it.
 // Shapes: kind box|line|text, from/to in unix seconds (to null = right edge), top, bottom.
-function overlayShapes(data, enabled) {
+function overlayShapes(data, enabled, range = {}) {
+  // An overlay belongs to the range its starting bar falls in.
+  const inRange = (ts) => ts >= (range.from ?? -Infinity) && ts <= (range.to ?? Infinity);
   const up = "#089981", down = "#f23645", muted = "#787b86";
   const gapColor = "#00bcd4", blockColor = "#ff9800";
   const tone = (direction) => (direction === "up" ? up : down);
@@ -26,7 +28,7 @@ function overlayShapes(data, enabled) {
   }
   if (on("orderBlocks")) {
     // The API gives blocks no end, so only the newest few stay readable.
-    for (const b of data.order_blocks.slice(-5)) {
+    for (const b of data.order_blocks.filter((b) => inRange(b.ts)).slice(-5)) {
       box(b.ts, null, b.low, b.high, blockColor, "OB");
     }
   }
@@ -46,5 +48,5 @@ function overlayShapes(data, enabled) {
     data.equilibria.forEach((e, i) =>
       line(e.ts, data.equilibria[i + 1]?.ts ?? null, e.price, "#7e57c2", ""));
   }
-  return shapes;
+  return shapes.filter((s) => inRange(s.from));
 }

@@ -1,3 +1,4 @@
+import Foundation
 import JavaScriptCore
 import Testing
 
@@ -29,6 +30,24 @@ struct OverlayTests {
         let lines = try shapes(["equilibrium"])
         #expect(lines.count == 2)
         #expect(lines.first?["to"] as? Int == 120)
+    }
+
+    @Test func rangeHidesOverlaysThatStartOutsideIt() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript(try ChartPage.overlaysScript())
+        let call = "overlayShapes(\(data), ['equilibrium'], { from: 100, to: null }).length"
+        #expect(context.evaluateScript(call)?.toInt32() == 1)
+    }
+
+    @Test func customRangeCoversWholeDays() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+        let noon = Date(timeIntervalSince1970: 43_200)
+        let bounds = OverlayRange.custom.bounds(
+            now: noon, from: noon, to: noon, calendar: calendar)
+        #expect(bounds.from == 0)
+        #expect(bounds.to == 86_399)
+        #expect(OverlayRange.all.bounds(now: noon, from: noon, to: noon).from == nil)
     }
 
     @Test func disabledOverlaysDrawNothing() throws {
