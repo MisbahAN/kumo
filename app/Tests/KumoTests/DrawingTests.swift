@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import JavaScriptCore
 import Testing
@@ -16,6 +17,12 @@ struct DrawingTests {
         #expect(Set(offered).count == offered.count)
         #expect(known.subtracting(offered) == ["image", "table"])
         #expect(Set(offered).isSubset(of: known))
+    }
+
+    @Test func everyGroupHasAnIcon() {
+        for group in DrawingTools.groups {
+            #expect(NSImage(systemSymbolName: group.icon, accessibilityDescription: nil) != nil)
+        }
     }
 
     @Test func drawingsAreKeptPerSymbol() throws {

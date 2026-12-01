@@ -2,8 +2,11 @@ import SwiftUI
 import WebKit
 
 /// Keeps each symbol's drawings between launches. The chart page owns their format.
+@Observable
 final class DrawingStore: NSObject, WKScriptMessageHandler {
-    private let defaults: UserDefaults
+    @ObservationIgnored private let defaults: UserDefaults
+    /// The tool waiting for clicks on the chart, so the rail can highlight it.
+    private(set) var armedTool: String?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -20,19 +23,21 @@ final class DrawingStore: NSObject, WKScriptMessageHandler {
     func userContentController(
         _ controller: WKUserContentController, didReceive message: WKScriptMessage
     ) {
-        guard let body = message.body as? [String: String],
-            let symbol = body["symbol"], let json = body["json"]
-        else { return }
-        save(json, for: symbol)
+        guard let body = message.body as? [String: String] else { return }
+        if let tool = body["tool"] {
+            armedTool = tool.isEmpty ? nil : tool
+        } else if let symbol = body["symbol"], let json = body["json"] {
+            save(json, for: symbol)
+        }
     }
 }
 
 /// The library's tool kinds, grouped like TradingView's rail.
 /// Left out: `image` and `table`, which need editors of their own.
 enum DrawingTools {
-    static let groups: [(title: String, kinds: [String])] = [
+    static let groups: [(title: String, icon: String, kinds: [String])] = [
         (
-            "Lines",
+            "Lines", "line.diagonal",
             [
                 "trend-line", "ray", "extended-line", "info-line", "trend-angle",
                 "horizontal-line", "horizontal-ray", "vertical-line", "cross-line",
@@ -40,7 +45,7 @@ enum DrawingTools {
             ]
         ),
         (
-            "Fibonacci, Gann, pitchforks",
+            "Fibonacci, Gann, pitchforks", "line.3.horizontal",
             [
                 "fib-retracement", "trend-based-fib-extension", "fib-channel", "fib-time-zone",
                 "fib-speed-resistance-fan", "trend-based-fib-time", "fib-circles", "fib-spiral",
@@ -50,7 +55,7 @@ enum DrawingTools {
             ]
         ),
         (
-            "Patterns and cycles",
+            "Patterns and cycles", "point.3.connected.trianglepath.dotted",
             [
                 "xabcd-pattern", "cypher-pattern", "head-and-shoulders", "abcd-pattern",
                 "triangle-pattern", "three-drives-pattern", "elliott-impulse",
@@ -59,7 +64,7 @@ enum DrawingTools {
             ]
         ),
         (
-            "Forecast and measure",
+            "Forecast and measure", "chart.line.uptrend.xyaxis",
             [
                 "long-position", "short-position", "position-forecast", "bar-pattern",
                 "ghost-feed", "sector", "anchored-vwap", "fixed-range-volume-profile",
@@ -67,7 +72,7 @@ enum DrawingTools {
             ]
         ),
         (
-            "Shapes",
+            "Shapes", "paintbrush.pointed",
             [
                 "brush", "highlighter", "arrow-marker", "arrow", "arrow-mark-up",
                 "arrow-mark-down", "rectangle", "rotated-rectangle", "path", "circle", "ellipse",
@@ -75,7 +80,7 @@ enum DrawingTools {
             ]
         ),
         (
-            "Text and notes",
+            "Text and notes", "character",
             [
                 "text", "note", "price-note", "pin", "callout", "comment", "price-label",
                 "signpost", "flag-mark", "font-icon",
@@ -89,29 +94,69 @@ enum DrawingTools {
     }
 }
 
-struct DrawingMenu: View {
+/// The vertical tool strip left of the chart: one flyout per group, as in TradingView.
+struct DrawingRail: View {
+    let armedTool: String?
     let arm: (String?) -> Void
     let removeAll: () -> Void
 
     @State private var isConfirmingRemoval = false
 
     var body: some View {
-        Menu("Draw", systemImage: "pencil.and.outline") {
-            Button("Cursor") { arm(nil) }
-            ForEach(DrawingTools.groups, id: \.title) { group in
-                Menu(group.title) {
-                    ForEach(group.kinds, id: \.self) { kind in
-                        Button(DrawingTools.title(kind)) { arm(kind) }
-                    }
-                }
+        VStack(spacing: 4) {
+            Button {
+                arm(nil)
+            } label: {
+                icon("cursorarrow", isActive: armedTool == nil)
             }
-            Divider()
-            Button("Remove All Drawings…", role: .destructive) { isConfirmingRemoval = true }
+            .help("Cursor")
+            ForEach(DrawingTools.groups, id: \.title) { group in
+                Menu {
+                    Section(group.title) {
+                        ForEach(group.kinds, id: \.self) { kind in
+                            Button(DrawingTools.title(kind)) { arm(kind) }
+                        }
+                    }
+                } label: {
+                    icon(group.icon, isActive: group.kinds.contains(armedTool ?? ""))
+                }
+                .menuIndicator(.hidden)
+                .help(group.title)
+            }
+            Divider().frame(width: 22)
+            Button {
+                arm("date-and-price-range")
+            } label: {
+                icon("ruler", isActive: false)
+            }
+            .help("Measure")
+            Button {
+                isConfirmingRemoval = true
+            } label: {
+                icon("trash", isActive: false)
+            }
+            .help("Remove all drawings")
+            Spacer()
         }
+        .buttonStyle(.plain)
+        .menuStyle(.button)
+        .padding(.vertical, 8)
+        .frame(width: 40)
         .confirmationDialog(
             "Remove every drawing on this symbol?", isPresented: $isConfirmingRemoval
         ) {
             Button("Remove All", role: .destructive, action: removeAll)
         }
+    }
+
+    private func icon(_ name: String, isActive: Bool) -> some View {
+        Image(systemName: name)
+            .font(.system(size: 15))
+            .foregroundStyle(isActive ? Color.accentColor : Color.primary)
+            .frame(width: 30, height: 30)
+            .background(
+                isActive ? Color.accentColor.opacity(0.12) : .clear, in: .rect(cornerRadius: 6)
+            )
+            .contentShape(.rect)
     }
 }

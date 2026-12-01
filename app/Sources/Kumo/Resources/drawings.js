@@ -22,6 +22,9 @@ function saveNow() {
     { symbol: drawingSymbol, json: drawings.exportJSON() });
 }
 
+// The app's tool rail highlights what is armed.
+drawings.on("tool", (kind) => window.webkit.messageHandlers.drawings.postMessage({ tool: kind ?? "" }));
+
 // `change` fires on every drag frame.
 drawings.on("change", () => {
   clearTimeout(pendingSave);
