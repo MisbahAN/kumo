@@ -33,6 +33,11 @@ class CachedSource:
         self._cache.set_coverage(symbol, timeframe, cov_start, cov_end)
         return self._cache.get(symbol, timeframe, start, end)
 
+    def covered_from(self, symbol: str, timeframe: Timeframe) -> datetime | None:
+        """Oldest moment the cache has asked the source about."""
+        covered = self._cache.coverage(symbol, timeframe)
+        return covered[0] if covered else None
+
     def top_up(self, symbol: str, timeframe: Timeframe) -> None:
         """Fetch everything since the last covered bar. Run daily."""
         covered = self._cache.coverage(symbol, timeframe)

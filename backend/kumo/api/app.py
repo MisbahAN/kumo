@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 
-from kumo.api import candles, overlays, search, setups
+from kumo.api import backtest, candles, overlays, search, setups
 from kumo.data.cached_source import CachedSource
 from kumo.data.symbol_search import SymbolMatch, search_symbols
 
@@ -34,6 +34,7 @@ def create_app(
     app.include_router(overlays.router)
     app.include_router(search.router)
     app.include_router(setups.router)
+    app.include_router(backtest.router)
     app.state.search = find_symbols
 
     @app.get("/health")
