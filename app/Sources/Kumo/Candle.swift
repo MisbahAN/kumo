@@ -12,6 +12,13 @@ nonisolated enum Timeframe: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
+    var isIntraday: Bool {
+        switch self {
+        case .m1, .m5, .m15, .h1, .h4: true
+        case .d1, .w1, .mo1: false
+        }
+    }
+
     /// How far back to ask. Intraday stays inside Yahoo's per-interval limits.
     var lookback: TimeInterval {
         let days: Double =
@@ -26,7 +33,7 @@ nonisolated enum Timeframe: String, CaseIterable, Identifiable {
     }
 }
 
-nonisolated struct Candle: Decodable, Equatable {
+nonisolated struct Candle: Codable, Equatable {
     /// Unix seconds of the bar open.
     let ts: Int
     let open: Double

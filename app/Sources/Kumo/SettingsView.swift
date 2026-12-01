@@ -11,9 +11,13 @@ struct SettingsView: View {
 
     @AppStorage(AppPaths.repoKey) private var repoPath = AppPaths.defaultRepo
     @State private var isChoosingRepo = false
+    @AppStorage(CandleColors.key) private var colors = CandleColors.greenRed
 
     var body: some View {
         Form {
+            Picker("Candles", selection: $colors) {
+                ForEach(CandleColors.allCases) { Text($0.rawValue) }
+            }
             LabeledContent("Repository") {
                 Text(repoPath).textSelection(.enabled)
                 Button("Choose…") { isChoosingRepo = true }

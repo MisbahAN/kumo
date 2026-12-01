@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- No network: everything the chart needs is inlined. -->
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<style>
+  html, body, #chart { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #fff; }
+</style>
+<div id="chart"></div>
+<script>/*LIBRARY*/</script>
+<script>
+  const chart = LightweightCharts.createChart(document.getElementById("chart"), {
+    autoSize: true,
+    layout: { textColor: "#131722" },
+    grid: { vertLines: { color: "#f0f3fa" }, horzLines: { color: "#f0f3fa" } },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+  });
+  const series = chart.addSeries(LightweightCharts.CandlestickSeries, { borderVisible: false });
+
+  // The library draws UTC, so shift each bar to show New York wall time.
+  const newYork = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York", hourCycle: "h23",
+    year: "numeric", month: "numeric", day: "numeric",
+    hour: "numeric", minute: "numeric", second: "numeric",
+  });
+  function toNewYork(ts) {
+    const p = {};
+    for (const { type, value } of newYork.formatToParts(ts * 1000)) p[type] = Number(value);
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) / 1000;
+  }
+
+  function show(candles, intraday) {
+    const bars = JSON.parse(candles).map((c) => ({ ...c, time: toNewYork(c.ts) }));
+    chart.applyOptions({ timeScale: { timeVisible: intraday, secondsVisible: false } });
+    series.setData(bars);
+    chart.priceScale("right").applyOptions({ autoScale: true });
+    chart.timeScale().setVisibleLogicalRange({ from: bars.length - 150, to: bars.length + 5 });
+  }
+
+  function setColors(up, down) {
+    series.applyOptions({ upColor: up, downColor: down, wickUpColor: up, wickDownColor: down });
+  }
+</script>
