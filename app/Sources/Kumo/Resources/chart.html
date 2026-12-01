@@ -22,6 +22,12 @@
     padding: 5px 12px; font: 12px -apple-system; color: #131722; background: #fff;
     border: 0.5px solid #000; border-radius: 14px; white-space: pre;
   }
+  #notice {
+    position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 6;
+    max-width: 80%; padding: 6px 14px; font: 12px -apple-system; color: #131722;
+    background: #fff7e0; border: 0.5px solid #000; border-radius: 14px;
+  }
+  #notice[hidden] { display: none; }
 </style>
 <div id="chart"></div>
 <script>/*LIBRARY*/</script>
@@ -360,29 +366,71 @@
     return barTimes[Math.min(Math.max(middle, 0), barTimes.length - 1)];
   }
 
-  function show(candles, intraday, keepPlace, extendedHours) {
+  // A date asked for that the current timeframe doesn't reach, held so that switching
+  // back returns to it. Moving the chart lets go of it.
+  let heldAt = null;
+  for (const type of ["mousedown", "wheel", "gesturestart"]) {
+    pane.addEventListener(type, () => (heldAt = null), { capture: true, passive: true });
+  }
+
+  const notice = document.createElement("button");
+  notice.id = "notice";
+  notice.hidden = true;
+  notice.addEventListener("click", () => (notice.hidden = true));
+  document.body.append(notice);
+  let noticeTimer = null;
+
+  function say(text) {
+    clearTimeout(noticeTimer);
+    notice.textContent = text;
+    notice.hidden = !text;
+    if (text) noticeTimer = setTimeout(() => (notice.hidden = true), 9000);
+  }
+
+  const day = (ts) => new Date(ts * 1000).toLocaleDateString("en-US",
+    { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+
+  // Where to put the view over `times`: the same zoom, around `wanted` if there is one.
+  // `missing` says the data starts after the wanted date.
+  function placeView(times, wanted, width) {
+    if (wanted === null) {
+      return { from: times.length + 5 - width, to: times.length + 5, missing: false };
+    }
+    const found = times.findIndex((ts) => ts >= wanted);
+    const at = found < 0 ? times.length - 1 : found;
+    const from = Math.max(at - width / 2, -5);
+    return { from, to: from + width, missing: wanted < times[0] };
+  }
+
+  function show(candles, intraday, keepPlace, extendedHours, timeframe) {
     hasExtendedHours = extendedHours;
-    const stayAt = keepPlace ? viewedMiddle() : null;
+    const view = keepPlace ? chart.timeScale().getVisibleLogicalRange() : null;
+    const wanted = keepPlace ? heldAt ?? viewedMiddle() : null;
     overlays = null;
     setups = [];
     clearReveal();
     // Session boxes mean nothing on daily bars and up.
     isIntraday = intraday;
     refreshShapes();
-    const bars = JSON.parse(candles).map((c) => ({ ...c, time: toNewYork(c.ts) }));
+    // When New York's clocks fall back an hour repeats, which the library refuses.
+    // Those bars are nudged a second apart.
+    let previous = -Infinity;
+    const bars = JSON.parse(candles).map((c) => {
+      previous = Math.max(toNewYork(c.ts), previous + 1);
+      return { ...c, time: previous };
+    });
     chart.applyOptions({ timeScale: { timeVisible: intraday, secondsVisible: false } });
     series.setData(bars);
     barTimes = bars.map((bar) => bar.ts);
     chart.priceScale("right").applyOptions({ autoScale: true });
-    let from = bars.length - 150, to = bars.length + 5;
-    if (stayAt !== null) {
-      // The same dates on the new bars; the oldest ones if this timeframe starts later.
-      const found = barTimes.findIndex((ts) => ts >= stayAt);
-      const at = found < 0 ? bars.length - 1 : found;
-      from = Math.max(at - 75, -5);
-      to = from + 150;
-    }
-    chart.timeScale().setVisibleLogicalRange({ from, to });
+    const place = placeView(barTimes, wanted, view ? view.to - view.from : 155);
+    chart.timeScale().setVisibleLogicalRange({ from: place.from, to: place.to });
+    heldAt = place.missing ? wanted : null;
+    say(place.missing
+      ? `${timeframe} candles start ${day(barTimes[0])}, so ${day(wanted)} isn't available.`
+        + " Showing the oldest."
+      : "");
+    pane.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
   }
 
   function setColors([upColor, downColor, borderUpColor, borderDownColor, wickUpColor, wickDownColor]) {
