@@ -11,6 +11,7 @@ from kumo.api.app import create_app
 from kumo.data.cache import CandleCache
 from kumo.data.cached_source import CachedSource
 from kumo.data.candle import Timeframe
+from kumo.data.news_sentiment import NewsSentiment, SentimentStore
 from kumo.data.yfinance_source import YFinanceSource
 
 
@@ -38,7 +39,9 @@ def serve(db: str, exit_on_stdin_close: bool) -> None:
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))  # the OS picks a free port; passing the socket avoids a race
     print(json.dumps({"port": sock.getsockname()[1], "token": token}), flush=True)
-    server = uvicorn.Server(uvicorn.Config(create_app(token, lambda: open_source(db))))
+    news = NewsSentiment(SentimentStore(db))
+    app = create_app(token, lambda: open_source(db), sentiment=news)
+    server = uvicorn.Server(uvicorn.Config(app))
     if exit_on_stdin_close:
         # The app holds the other end, so EOF means it is gone, even after a crash.
         def watch() -> None:

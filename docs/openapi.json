@@ -701,6 +701,65 @@
         }
       }
     },
+    "/sentiment": {
+      "get": {
+        "summary": "Get Sentiment",
+        "operationId": "get_sentiment_sentiment_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "x-kumo-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Kumo-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentimentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -1229,6 +1288,55 @@
           "news"
         ],
         "title": "Overlays"
+      },
+      "SentimentDayOut": {
+        "properties": {
+          "ts": {
+            "type": "integer",
+            "title": "Ts"
+          },
+          "tone": {
+            "type": "number",
+            "title": "Tone"
+          },
+          "articles": {
+            "type": "integer",
+            "title": "Articles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "tone",
+          "articles"
+        ],
+        "title": "SentimentDayOut"
+      },
+      "SentimentOut": {
+        "properties": {
+          "term": {
+            "type": "string",
+            "title": "Term"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/SentimentDayOut"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "term",
+          "stale",
+          "days"
+        ],
+        "title": "SentimentOut"
       },
       "SessionOut": {
         "properties": {
