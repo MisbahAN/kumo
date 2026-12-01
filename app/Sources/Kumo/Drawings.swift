@@ -10,8 +10,15 @@ final class DrawingStore: NSObject, WKScriptMessageHandler {
     /// True while the chart is picking or showing a region of past zones.
     private(set) var isRevealing = false
 
-    init(defaults: UserDefaults = .standard) {
+    /// Posted with the symbol as `object`, so a second chart of it can reload.
+    static let saved = Notification.Name("drawingsSaved")
+
+    /// A second chart only shows drawings, so two pages never overwrite each other.
+    @ObservationIgnored private let isReadOnly: Bool
+
+    init(defaults: UserDefaults = .standard, isReadOnly: Bool = false) {
         self.defaults = defaults
+        self.isReadOnly = isReadOnly
     }
 
     func json(for symbol: String) -> String {
@@ -19,7 +26,9 @@ final class DrawingStore: NSObject, WKScriptMessageHandler {
     }
 
     func save(_ json: String, for symbol: String) {
+        guard !isReadOnly else { return }
         defaults.set(json, forKey: "drawings.\(symbol)")
+        NotificationCenter.default.post(name: Self.saved, object: symbol)
     }
 
     func userContentController(

@@ -6,6 +6,8 @@ struct MainView: View {
 
     @AppStorage("symbol") private var symbol = "NVDA"
     @State private var timeframe = Timeframe.d1
+    @AppStorage("showsSplit") private var showsSplit = false
+    @AppStorage("secondTimeframe") private var secondTimeframe = Timeframe.m5
     @State private var isSearching = false
     @State private var isChoosingOverlays = false
     @AppStorage("showsInspector") private var showsWatchlist = true
@@ -13,8 +15,14 @@ struct MainView: View {
 
     var body: some View {
         VSplitView {
-            ChartView(backend: backend, symbol: symbol, timeframe: timeframe)
-                .frame(maxWidth: .infinity, minHeight: 300, maxHeight: .infinity)
+            HSplitView {
+                ChartView(backend: backend, symbol: symbol, timeframe: timeframe)
+                    .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity)
+                if showsSplit {
+                    secondChart
+                }
+            }
+            .frame(minHeight: 300, maxHeight: .infinity)
             if showsResults {
                 BacktestPanel(backend: backend, symbol: symbol)
                     .frame(maxWidth: .infinity, minHeight: 210, idealHeight: 240)
@@ -54,6 +62,10 @@ struct MainView: View {
             }
             ToolbarSpacer()
             ToolbarItem {
+                Toggle("Two Charts", systemImage: "rectangle.split.2x1", isOn: $showsSplit)
+                    .help("A second chart with its own timeframe")
+            }
+            ToolbarItem {
                 Toggle(
                     "Results", systemImage: "rectangle.bottomthird.inset.filled",
                     isOn: $showsResults)
@@ -82,17 +94,34 @@ struct MainView: View {
                 .inspectorColumnWidth(min: 180, ideal: 230, max: 340)
         }
     }
+
+    private var secondChart: some View {
+        VStack(spacing: 0) {
+            Picker("Second timeframe", selection: $secondTimeframe) {
+                ForEach(Timeframe.allCases) { Text($0.rawValue) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(6)
+            ChartView(
+                backend: backend, symbol: symbol, timeframe: secondTimeframe, isSecondary: true)
+        }
+        .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
+    }
 }
 
 /// View menu entries, so hidden panes can be brought back without the toolbar.
 struct PaneCommands: Commands {
     @AppStorage("showsInspector") private var showsWatchlist = true
     @AppStorage("showsResults") private var showsResults = false
+    @AppStorage("showsSplit") private var showsSplit = false
 
     var body: some Commands {
         CommandGroup(after: .sidebar) {
             Toggle("Show Results", isOn: $showsResults)
                 .keyboardShortcut("j")
+            Toggle("Two Charts", isOn: $showsSplit)
+                .keyboardShortcut("d")
             Toggle("Show Watchlist", isOn: $showsWatchlist)
                 .keyboardShortcut("i", modifiers: [.command, .option])
         }

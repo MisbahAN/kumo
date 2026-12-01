@@ -34,4 +34,13 @@ struct DrawingTests {
         #expect(store.json(for: "NVDA") == "[1]")
         #expect(store.json(for: "MU").isEmpty)
     }
+
+    @Test func aSecondChartNeverOverwritesDrawings() throws {
+        let name = "kumo-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        DrawingStore(defaults: defaults).save("[1]", for: "NVDA")
+        DrawingStore(defaults: defaults, isReadOnly: true).save("[]", for: "NVDA")
+        #expect(DrawingStore(defaults: defaults).json(for: "NVDA") == "[1]")
+    }
 }
