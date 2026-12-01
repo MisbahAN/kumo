@@ -81,3 +81,18 @@ def test_unknown_futures_are_refused() -> None:
     assert instrument("ES=F").point_value == 50
     with pytest.raises(ValueError):
         instrument("ZB=F")
+
+
+def test_a_tight_stop_cannot_buy_more_shares_than_the_cash() -> None:
+    bars = candles((100, 103.5, 99.99, 103))
+    share = instrument("NVDA")
+    (trade,) = simulate([long_at(0, stop=99.95)], bars, ACCOUNT, share).trades
+    assert trade.size == 99  # risk alone would allow 1,666
+
+
+def test_futures_are_not_capped_by_cash() -> None:
+    bars = candles((5000, 5030, 4999, 5020))
+    setup = long_at(0, entry=5000, stop=4998, target=5020)
+    rich = ACCOUNT._replace(balance=50_000)
+    (trade,) = simulate([setup], bars, rich, instrument("ES=F")).trades
+    assert trade.size == 4  # 4 contracts is $1M of index on margin
