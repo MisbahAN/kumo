@@ -30,6 +30,7 @@ Take the daily bias from daily market structure. During the first 90 minutes aft
 
 - **TJR:** a *candle close* beyond the most recent swing. A wick does not count. In an uptrend you only watch the lows; in a downtrend only the highs. A close below the most recent low turns the trend down. (day-06 7:54, 8:54, 12:42, 14:40)
 - **Testable:** bearish BOS at `i` if trend is up (or none) and `c[i].close < L.price`, where `L` is the most recent confirmed low before `i`. Bullish mirrors it. Each swing breaks once.
+- **Wicks (Misbah, 2026-12-01):** a wick through that level which closes back is a sweep, and its tip becomes the level to close past. Mirrored for highs and lows.
 - **Naming:** TJR's "break of structure" is the trend *flip*, which ICT calls CHoCH/MSS. A close past the latest high in an uptrend is just a new higher high to him. So the strategy uses kumo's `choch` breaks (plus the first-ever break).
 - **Ambiguities:** "most recent" means the latest confirmed swing of that side, even if an older one is more extreme (day-06 18:23). Matches kumo.
 
