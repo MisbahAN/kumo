@@ -88,6 +88,7 @@ nonisolated struct BacktestSettings: Equatable {
     var slippageTicks: Double
     var skipsNews: Bool
     var entry: EntryModel
+    var rules = StrategyRules()
 
     var query: [URLQueryItem] {
         [
@@ -97,7 +98,7 @@ nonisolated struct BacktestSettings: Equatable {
             URLQueryItem(name: "slippage_ticks", value: "\(slippageTicks)"),
             URLQueryItem(name: "skip_news", value: "\(skipsNews)"),
             URLQueryItem(name: "entry_model", value: entry.rawValue),
-        ]
+        ] + rules.query
     }
 }
 

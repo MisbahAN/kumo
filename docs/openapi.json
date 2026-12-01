@@ -389,6 +389,79 @@
             }
           },
           {
+            "name": "window_end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "time",
+              "default": "11:00:00",
+              "title": "Window End"
+            }
+          },
+          {
+            "name": "stop_buffer_ticks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "default": 2,
+              "title": "Stop Buffer Ticks"
+            }
+          },
+          {
+            "name": "min_reward_to_risk",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1.0,
+              "title": "Min Reward To Risk"
+            }
+          },
+          {
+            "name": "max_trades_per_day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5,
+              "minimum": 1,
+              "default": 1,
+              "title": "Max Trades Per Day"
+            }
+          },
+          {
+            "name": "order_block_zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "leg",
+                "wick_to_body"
+              ],
+              "type": "string",
+              "default": "leg",
+              "title": "Order Block Zone"
+            }
+          },
+          {
+            "name": "swing_rule",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "two_candle",
+                "fractal"
+              ],
+              "type": "string",
+              "default": "two_candle",
+              "title": "Swing Rule"
+            }
+          },
+          {
             "name": "x-kumo-token",
             "in": "header",
             "required": false,
@@ -518,6 +591,79 @@
               "type": "string",
               "default": "ob_fvg_eq",
               "title": "Entry Model"
+            }
+          },
+          {
+            "name": "window_end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "time",
+              "default": "11:00:00",
+              "title": "Window End"
+            }
+          },
+          {
+            "name": "stop_buffer_ticks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "default": 2,
+              "title": "Stop Buffer Ticks"
+            }
+          },
+          {
+            "name": "min_reward_to_risk",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1.0,
+              "title": "Min Reward To Risk"
+            }
+          },
+          {
+            "name": "max_trades_per_day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5,
+              "minimum": 1,
+              "default": 1,
+              "title": "Max Trades Per Day"
+            }
+          },
+          {
+            "name": "order_block_zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "leg",
+                "wick_to_body"
+              ],
+              "type": "string",
+              "default": "leg",
+              "title": "Order Block Zone"
+            }
+          },
+          {
+            "name": "swing_rule",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "two_candle",
+                "fractal"
+              ],
+              "type": "string",
+              "default": "two_candle",
+              "title": "Swing Rule"
             }
           },
           {

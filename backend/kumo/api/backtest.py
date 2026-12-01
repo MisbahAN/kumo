@@ -1,15 +1,17 @@
 from datetime import UTC, datetime
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from kumo.api.overlays import Direction
+from kumo.api.rules import rules_query
 from kumo.api.setups import load_history
 from kumo.backtest.engine import Account, Summary, simulate, split_date, summarize
 from kumo.backtest.instruments import instrument
 from kumo.data.resample import NEW_YORK
 from kumo.strategy.news_days import COVERED_THROUGH, NEWS_DAYS
-from kumo.strategy.tjr import EntryModel, find_setups
+from kumo.strategy.tjr import EntryModel, Rules, find_setups
 
 router = APIRouter()
 
@@ -62,6 +64,7 @@ async def get_backtest(
     request: Request,
     symbol: str,
     end: int,
+    rules: Annotated[Rules, Depends(rules_query)],
     balance: float = Query(50_000, gt=0),
     risk_pct: float = Query(1, gt=0, le=100),
     commission: float = Query(2, ge=0),
@@ -79,7 +82,7 @@ async def get_backtest(
     )
     account = Account(balance, risk_pct, commission, slippage_ticks)
     skipped = NEWS_DAYS if skip_news else ()
-    setups = find_setups(daily, setup, entry, contract.tick, skipped, entry_model)
+    setups = find_setups(daily, setup, entry, contract.tick, skipped, entry_model, rules)
     result = simulate(setups, entry, account, contract)
     split = split_date(entry[0].ts, entry[-1].ts) if entry else None
     early = [t for t in result.trades if split and t.entry_ts < split]

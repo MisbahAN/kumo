@@ -1,15 +1,17 @@
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from kumo.api.candles import load_candles
 from kumo.api.overlays import Direction
+from kumo.api.rules import rules_query
 from kumo.backtest.instruments import FUTURES, SHARE
 from kumo.data.cached_source import CachedSource
 from kumo.data.candle import Candle, Timeframe
 from kumo.strategy.news_days import NEWS_DAYS
-from kumo.strategy.tjr import EntryModel, find_setups
+from kumo.strategy.tjr import EntryModel, Rules, find_setups
 
 router = APIRouter()
 
@@ -53,6 +55,7 @@ async def get_setups(
     request: Request,
     symbol: str,
     end: int,
+    rules: Annotated[Rules, Depends(rules_query)],
     skip_news: bool = True,
     entry_model: EntryModel = "ob_fvg_eq",
 ) -> list[SetupOut]:
@@ -63,7 +66,7 @@ async def get_setups(
     # shortcut: setups are only drawn, so an unlisted future gets a share's tick.
     tick = FUTURES.get(symbol, SHARE).tick
     skipped = NEWS_DAYS if skip_news else ()
-    found = find_setups(daily, setup, entry, tick, skipped, entry_model)
+    found = find_setups(daily, setup, entry, tick, skipped, entry_model, rules)
     return [
         SetupOut(
             direction=s.direction,
