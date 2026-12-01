@@ -22,7 +22,6 @@
     padding: 5px 12px; font: 12px -apple-system; color: #131722; background: #fff;
     border: 0.5px solid #000; border-radius: 14px; white-space: pre;
   }
-  #reveal-chip[hidden] { display: none; }
 </style>
 <div id="chart"></div>
 <script>/*LIBRARY*/</script>
@@ -180,11 +179,12 @@
 
   function refreshShapes() {
     const names = isIntraday ? enabled : enabled.filter((n) => n !== "sessions");
-    shapes = overlays ? overlayShapes(overlays, names, range, colors, reveal, viewedUntil) : [];
+    shapes = overlays ? overlayShapes(overlays, names, range, colors, reveal) : [];
     // Entries are intraday; on daily bars and up they would be slivers.
     if (isIntraday && enabled.includes("setups")) {
-      const shown = setups.filter((s) => s.entry_ts >= (range.from ?? -Infinity)
-        && s.entry_ts <= (range.to ?? Infinity));
+      const within = (ts, r) => ts >= (r.from ?? -Infinity) && ts <= (r.to ?? Infinity);
+      const shown = setups.filter((s) => within(s.entry_ts, range)
+        || (reveal !== null && within(s.entry_ts, reveal)));
       shapes = shapes.concat(setupShapes(shown, {
         takeProfit: colors.takeProfit ?? "#00bcd4", stopLoss: colors.stopLoss ?? "#787b86",
       }));
@@ -197,17 +197,6 @@
     refreshShapes();
   }
 
-  // Null while the newest candle is on screen, else the last candle in view.
-  let viewedUntil = null;
-  chart.timeScale().subscribeVisibleLogicalRangeChange((visible) => {
-    const right = visible ? Math.floor(visible.to) : null;
-    const until = right === null || right >= barTimes.length - 1
-      ? null : barTimes[Math.max(right, 0)];
-    if (until === viewedUntil) return;
-    viewedUntil = until;
-    refreshShapes();
-  });
-
   function setRange(from, to) {
     range = { from, to };
     refreshShapes();
@@ -216,7 +205,8 @@
   // Drag across the chart to bring back the past zones of just that stretch.
   const chip = document.createElement("button");
   chip.id = "reveal-chip";
-  chip.hidden = true;
+  const idle = "Select past region";
+  chip.textContent = idle;
   document.body.append(chip);
   let isPicking = false, dragFrom = null, picking = null, barTimes = [];
 
@@ -226,15 +216,14 @@
 
   function startReveal() {
     isPicking = true;
-    chip.textContent = "Drag across the chart to see past zones   ✕";
-    chip.hidden = false;
+    chip.textContent = "Drag across the chart   ·   Cancel";
     tell("picking");
   }
 
   function clearReveal() {
     isPicking = false;
     dragFrom = picking = reveal = null;
-    chip.hidden = true;
+    chip.textContent = idle;
     tell("off");
     refreshShapes();
   }
@@ -272,12 +261,11 @@
     dragFrom = picking = null;
     const day = (ts) => new Date(toNewYork(ts) * 1000)
       .toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-    chip.textContent = `Past zones: ${day(reveal.from)} to ${day(reveal.to)}   ✕`;
-    chip.hidden = false;
+    chip.textContent = `${day(reveal.from)} to ${day(reveal.to)}   ·   Reset`;
     tell("shown");
     refreshShapes();
   }, true);
-  chip.addEventListener("click", clearReveal);
+  chip.addEventListener("click", () => (isPicking || reveal ? clearReveal() : startReveal()));
   addEventListener("keydown", (event) => {
     if (event.key === "Escape" && (isPicking || reveal)) clearReveal();
   });
@@ -300,7 +288,6 @@
   function show(candles, intraday) {
     overlays = null;
     setups = [];
-    viewedUntil = null;
     clearReveal();
     // Session boxes mean nothing on daily bars and up.
     isIntraday = intraday;
