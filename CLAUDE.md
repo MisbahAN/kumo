@@ -21,6 +21,7 @@ Native macOS trading chart (SwiftUI) with a Python backend, Smart Money overlays
 Added as each piece lands. Run from `backend/`.
 - Check: `uv run ruff check . && uv run ruff format --check . && uv run pytest`
 - API: `uv run python -m kumo serve --db PATH` (prints port and token; the app adds `--exit-on-stdin-close`)
+- Backtest: `GET /backtest?symbol&end&balance&risk_pct&commission&slippage_ticks` (engine in `kumo/backtest/`)
 - Top up cached candles: `uv run python -m kumo top-up --db PATH NVDA MU`
 - Regenerate `docs/openapi.json` after API changes: `uv run python -m tests.test_openapi`
 

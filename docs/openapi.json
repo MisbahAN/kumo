@@ -343,7 +343,7 @@
     "/setups": {
       "get": {
         "summary": "Get Setups",
-        "description": "TJR trades over the last 59 days. Historical rules, not advice; news days not filtered.",
+        "description": "TJR trades over the intraday history. Historical rules, not advice; news days not\nfiltered.",
         "operationId": "get_setups_setups_get",
         "parameters": [
           {
@@ -386,6 +386,110 @@
                     "$ref": "#/components/schemas/SetupOut"
                   },
                   "title": "Response Get Setups Setups Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/backtest": {
+      "get": {
+        "summary": "Get Backtest",
+        "description": "TJR over all the 5m history held. Historical rules, not advice; news days not filtered.",
+        "operationId": "get_backtest_backtest_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "End"
+            }
+          },
+          {
+            "name": "balance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 50000,
+              "title": "Balance"
+            }
+          },
+          {
+            "name": "risk_pct",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100,
+              "exclusiveMinimum": 0,
+              "default": 1,
+              "title": "Risk Pct"
+            }
+          },
+          {
+            "name": "commission",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "default": 2,
+              "title": "Commission"
+            }
+          },
+          {
+            "name": "slippage_ticks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1,
+              "title": "Slippage Ticks"
+            }
+          },
+          {
+            "name": "x-kumo-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Kumo-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacktestOut"
                 }
               }
             }
@@ -450,6 +554,76 @@
   },
   "components": {
     "schemas": {
+      "BacktestOut": {
+        "properties": {
+          "first_ts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Ts"
+          },
+          "last_ts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ts"
+          },
+          "split_ts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split Ts"
+          },
+          "in_sample": {
+            "$ref": "#/components/schemas/SummaryOut"
+          },
+          "out_of_sample": {
+            "$ref": "#/components/schemas/SummaryOut"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/TradeOut"
+            },
+            "type": "array",
+            "title": "Trades"
+          },
+          "too_small": {
+            "type": "integer",
+            "title": "Too Small"
+          },
+          "still_open": {
+            "type": "integer",
+            "title": "Still Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_ts",
+          "last_ts",
+          "split_ts",
+          "in_sample",
+          "out_of_sample",
+          "trades",
+          "too_small",
+          "still_open"
+        ],
+        "title": "BacktestOut"
+      },
       "BreakOut": {
         "properties": {
           "ts": {
@@ -565,6 +739,24 @@
           "price"
         ],
         "title": "EquilibriumOut"
+      },
+      "EquityOut": {
+        "properties": {
+          "ts": {
+            "type": "integer",
+            "title": "Ts"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "balance"
+        ],
+        "title": "EquityOut"
       },
       "GapOut": {
         "properties": {
@@ -878,6 +1070,85 @@
         ],
         "title": "SetupOut"
       },
+      "SummaryOut": {
+        "properties": {
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "average_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average R"
+          },
+          "expectancy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectancy"
+          },
+          "profit_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Factor"
+          },
+          "net_pnl": {
+            "type": "number",
+            "title": "Net Pnl"
+          },
+          "max_drawdown_pct": {
+            "type": "number",
+            "title": "Max Drawdown Pct"
+          },
+          "equity": {
+            "items": {
+              "$ref": "#/components/schemas/EquityOut"
+            },
+            "type": "array",
+            "title": "Equity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trades",
+          "win_rate",
+          "average_r",
+          "expectancy",
+          "profit_factor",
+          "net_pnl",
+          "max_drawdown_pct",
+          "equity"
+        ],
+        "title": "SummaryOut"
+      },
       "SweepOut": {
         "properties": {
           "ts": {
@@ -955,6 +1226,73 @@
           "1M"
         ],
         "title": "Timeframe"
+      },
+      "TradeOut": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction"
+          },
+          "entry_ts": {
+            "type": "integer",
+            "title": "Entry Ts"
+          },
+          "exit_ts": {
+            "type": "integer",
+            "title": "Exit Ts"
+          },
+          "entry": {
+            "type": "number",
+            "title": "Entry"
+          },
+          "exit": {
+            "type": "number",
+            "title": "Exit"
+          },
+          "stop": {
+            "type": "number",
+            "title": "Stop"
+          },
+          "target": {
+            "type": "number",
+            "title": "Target"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "pnl": {
+            "type": "number",
+            "title": "Pnl"
+          },
+          "r": {
+            "type": "number",
+            "title": "R"
+          },
+          "out_of_sample": {
+            "type": "boolean",
+            "title": "Out Of Sample"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction",
+          "entry_ts",
+          "exit_ts",
+          "entry",
+          "exit",
+          "stop",
+          "target",
+          "size",
+          "pnl",
+          "r",
+          "out_of_sample"
+        ],
+        "title": "TradeOut"
       },
       "TrendOut": {
         "properties": {

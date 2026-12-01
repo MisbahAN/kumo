@@ -45,7 +45,8 @@ def find_setups(
     """
     if not setup or not entry:
         return []
-    tolerance = setup[-1].close * EQUAL_TOLERANCE_PCT / 100
+    # From the first bar: the last one would size past levels with a later price.
+    tolerance = setup[0].close * EQUAL_TOLERANCE_PCT / 100
     # Detectors only look backwards, so running them once matches running them bar by bar.
     blocks = {
         block.break_index: block

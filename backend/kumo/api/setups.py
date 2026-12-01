@@ -5,7 +5,9 @@ from pydantic import BaseModel
 
 from kumo.api.candles import load_candles
 from kumo.api.overlays import Direction
-from kumo.data.candle import Timeframe
+from kumo.backtest.instruments import FUTURES, SHARE
+from kumo.data.cached_source import CachedSource
+from kumo.data.candle import Candle, Timeframe
 from kumo.strategy.tjr import find_setups
 
 router = APIRouter()
@@ -23,22 +25,38 @@ class SetupOut(BaseModel):
     end_ts: int | None  # when stop or target was reached
 
 
-@router.get("/setups")
-async def get_setups(request: Request, symbol: str, end: int) -> list[SetupOut]:
-    """TJR trades over the last 59 days. Historical rules, not advice; news days not filtered."""
-    until = datetime.fromtimestamp(end, UTC)
+def load_history(
+    source: CachedSource, symbol: str, until: datetime
+) -> tuple[list[Candle], list[Candle], list[Candle]]:
+    """Daily, 15m and 5m bars up to `until`. Older intraday bars the cache has kept are
+    used too, so the tested range grows past Yahoo's 59 days."""
 
-    def load(timeframe: Timeframe, history: timedelta):
-        start = int((until - history).timestamp())
-        return load_candles(request.app.state.source, symbol, timeframe, start, end)
+    def load(timeframe: Timeframe, history: timedelta) -> list[Candle]:
+        start = until - history
+        covered = source.covered_from(symbol, timeframe)
+        if covered:
+            start = min(start, covered)
+        return load_candles(
+            source, symbol, timeframe, int(start.timestamp()), int(until.timestamp())
+        )
 
-    found = find_setups(
+    return (
         load(Timeframe.D1, DAILY_HISTORY),
         load(Timeframe.M15, INTRADAY_HISTORY),
         load(Timeframe.M5, INTRADAY_HISTORY),
-        # shortcut: right for ES, NQ and stocks; other futures need their own tick.
-        tick_size=0.25 if symbol.endswith("=F") else 0.01,
     )
+
+
+@router.get("/setups")
+async def get_setups(request: Request, symbol: str, end: int) -> list[SetupOut]:
+    """TJR trades over the intraday history. Historical rules, not advice; news days not
+    filtered."""
+    daily, setup, entry = load_history(
+        request.app.state.source, symbol, datetime.fromtimestamp(end, UTC)
+    )
+    # shortcut: setups are only drawn, so an unlisted future gets a share's tick.
+    tick = FUTURES.get(symbol, SHARE).tick
+    found = find_setups(daily, setup, entry, tick)
     return [
         SetupOut(
             direction=s.direction,
