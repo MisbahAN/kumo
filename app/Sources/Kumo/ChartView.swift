@@ -7,7 +7,8 @@ struct ChartView: View {
     let symbol: String
     let timeframe: Timeframe
 
-    @AppStorage(CandleColors.key) private var colors = CandleColors.blueBlack
+    @AppStorage(CandleStyle.key) private var candleStyle = CandleStyle.blueBlack
+    @State private var isEditingCandles = false
     @AppStorage(Overlay.key) private var enabledOverlays = Overlay.defaults
     @AppStorage(OverlayRange.key) private var range = OverlayRange.halfYear
     @AppStorage(OverlayRange.fromKey) private var rangeFrom = Date.now.timeIntervalSince1970
@@ -48,6 +49,12 @@ struct ChartView: View {
             .webViewMagnificationGestures(.disabled)
             .toolbar {
                 ToolbarItem {
+                    Button("Candle Colors", systemImage: "paintpalette") { isEditingCandles = true }
+                        .popover(isPresented: $isEditingCandles) {
+                            CandleStyleEditor().frame(width: 340, height: 220)
+                        }
+                }
+                ToolbarItem {
                     DrawingMenu(
                         arm: { kind in
                             run("drawings.setTool(kind)", ["kind": kind ?? NSNull()])
@@ -80,7 +87,7 @@ struct ChartView: View {
             ) {
                 await loadCandles()
             }
-            .onChange(of: colors) { Task { await applyColors() } }
+            .onChange(of: candleStyle) { Task { await applyColors() } }
             .onChange(of: enabledOverlays) { Task { await applyOverlayChoice() } }
             .onChange(of: [range.rawValue, "\(rangeFrom)", "\(rangeTo)"]) { applyRange() }
     }
@@ -100,7 +107,7 @@ struct ChartView: View {
     private func applyColors() async {
         do {
             _ = try await page.callJavaScript(
-                "setColors(up, down)", arguments: ["up": colors.up, "down": colors.down])
+                "setColors(colors)", arguments: ["colors": candleStyle.colors])
         } catch {
             message = error.localizedDescription
         }

@@ -31,14 +31,3 @@ enum ChartPage {
         return try String(contentsOf: url, encoding: .utf8)
     }
 }
-
-enum CandleColors: String, CaseIterable, Identifiable {
-    case blueBlack = "Blue / Black"
-    case greenRed = "Green / Red"
-
-    static let key = "candleColors"
-
-    var id: Self { self }
-    var up: String { self == .greenRed ? "#089981" : "#2962ff" }
-    var down: String { self == .greenRed ? "#f23645" : "#131722" }
-}

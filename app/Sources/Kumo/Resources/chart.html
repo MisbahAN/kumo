@@ -31,7 +31,7 @@
     // As TradingView does: zooming keeps the newest visible bar in place.
     timeScale: { rightBarStaysOnScroll: true },
   });
-  const series = chart.addSeries(LightweightCharts.CandlestickSeries, { borderVisible: false });
+  const series = chart.addSeries(LightweightCharts.CandlestickSeries, { borderVisible: true });
 
   const pane = document.getElementById("chart");
 
@@ -75,11 +75,22 @@
 
   let overlays = null, isIntraday = false, enabled = [], range = {}, shapes = [], redraw = () => {};
 
-  function drawShapes({ context, mediaSize }, vlines) {
+  // An outlined tag stays readable over candles and zones without hiding much.
+  function tag(context, text, x, y, color) {
+    context.fillStyle = "#fff";
+    context.beginPath();
+    context.roundRect(x, y - 10, context.measureText(text).width + 6, 13, 3);
+    context.fill();
+    context.stroke();
+    context.fillStyle = color;
+    context.fillText(text, x + 3, y);
+  }
+
+  function drawShapes({ context, mediaSize }, front) {
     const x = (ts) => chart.timeScale().timeToCoordinate(toNewYork(ts));
-    context.font = "10px -apple-system";
+    context.font = "700 10px -apple-system";
     for (const s of shapes) {
-      if ((s.kind === "vline") !== vlines) continue;
+      if ((s.kind !== "box") !== front) continue;
       const left = x(s.from), right = s.to === null ? mediaSize.width : x(s.to);
       const top = series.priceToCoordinate(s.top), bottom = series.priceToCoordinate(s.bottom);
       if (left === null || right === null || top === null || bottom === null) continue;
@@ -96,10 +107,12 @@
         context.strokeRect(left, top, width, height);
         context.lineWidth = 1;
       } else if (s.kind === "line") {
+        context.lineWidth = 1.5;
         context.beginPath();
         context.moveTo(left, top);
         context.lineTo(right, top);
         context.stroke();
+        context.lineWidth = 1;
       } else if (s.kind === "vline") {
         context.setLineDash([2, 3]);
         context.beginPath();
@@ -109,19 +122,21 @@
         context.setLineDash([]);
       }
       const y = s.kind === "text" ? top + (s.above ? -6 : 12) : top - 2;
-      if (s.text) context.fillText(s.text, left + 2, y);
+      if (!s.text) continue;
+      if (s.kind === "line") tag(context, s.text, Math.max((left + right) / 2 - 16, left), top - 4, s.color);
+      else context.fillText(s.text, left + 2, y);
     }
   }
 
-  const layer = (zOrder, vlines) => ({
+  const layer = (zOrder, front) => ({
     zOrder: () => zOrder,
     renderer: () => ({
-      draw: (target) => target.useMediaCoordinateSpace((space) => drawShapes(space, vlines)),
+      draw: (target) => target.useMediaCoordinateSpace((space) => drawShapes(space, front)),
     }),
   });
   series.attachPrimitive({
     attached: ({ requestUpdate }) => (redraw = requestUpdate),
-    // Session lines sit above the grid, which would otherwise hide them at day breaks.
+    // Lines and labels sit above the candles and grid, zones behind them.
     paneViews: () => [layer("bottom", false), layer("normal", true)],
   });
 
@@ -158,8 +173,10 @@
     chart.timeScale().setVisibleLogicalRange({ from: bars.length - 150, to: bars.length + 5 });
   }
 
-  function setColors(up, down) {
-    series.applyOptions({ upColor: up, downColor: down, wickUpColor: up, wickDownColor: down });
+  function setColors([upColor, downColor, borderUpColor, borderDownColor, wickUpColor, wickDownColor]) {
+    series.applyOptions({
+      upColor, downColor, borderUpColor, borderDownColor, wickUpColor, wickDownColor,
+    });
   }
 </script>
 <script>/*DRAWINGS*/</script>
