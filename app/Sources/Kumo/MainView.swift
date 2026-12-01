@@ -1,21 +1,8 @@
 import SwiftUI
 
-enum Timeframe: String, CaseIterable, Identifiable {
-    case m1 = "1m"
-    case m5 = "5m"
-    case m15 = "15m"
-    case h1 = "1h"
-    case h4 = "4h"
-    case d1 = "1D"
-    case w1 = "1W"
-    case mo1 = "1M"
-
-    var id: Self { self }
-}
-
 /// Watchlist, chart over a hideable results panel, inspector.
 struct MainView: View {
-    let status: String
+    let backend: Backend
 
     private let watchlist = ["NVDA", "MU", "ES=F", "NQ=F"]
     @State private var symbol: String? = "NVDA"
@@ -29,10 +16,8 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 140, ideal: 180, max: 280)
         } detail: {
             VSplitView {
-                ContentUnavailableView(
-                    "No chart yet", systemImage: "chart.xyaxis.line", description: Text(status)
-                )
-                .frame(maxWidth: .infinity, minHeight: 300, maxHeight: .infinity)
+                ChartPlaceholder(backend: backend, symbol: symbol ?? "NVDA", timeframe: timeframe)
+                    .frame(maxWidth: .infinity, minHeight: 300, maxHeight: .infinity)
                 if showsResults {
                     ContentUnavailableView("No backtest results", systemImage: "tablecells")
                         .frame(maxWidth: .infinity, minHeight: 120, idealHeight: 220)

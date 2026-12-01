@@ -7,7 +7,7 @@ struct KumoApp: App {
 
     var body: some Scene {
         Window("kumo", id: "main") {
-            MainView(status: backend.state.summary)
+            MainView(backend: backend)
                 // Light mode only for now.
                 .preferredColorScheme(.light)
                 .task {
