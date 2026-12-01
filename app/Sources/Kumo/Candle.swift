@@ -10,6 +10,8 @@ nonisolated enum Timeframe: String, CaseIterable, Identifiable {
     case w1 = "1W"
     case mo1 = "1M"
 
+    static let key = "timeframe"
+
     var id: Self { self }
 
     var isIntraday: Bool {

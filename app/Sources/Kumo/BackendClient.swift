@@ -130,7 +130,7 @@ nonisolated struct BackendClient {
     private func send(_ request: URLRequest) async throws -> Data {
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-            throw URLError(.badServerResponse)
+            throw BackendError(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data)
         }
         return data
     }

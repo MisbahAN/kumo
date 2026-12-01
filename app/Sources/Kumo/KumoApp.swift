@@ -31,7 +31,10 @@ struct KumoApp: App {
                 }
         }
         .defaultSize(width: 1280, height: 800)
-        .commands { PaneCommands() }
+        .commands {
+            PaneCommands()
+            ChartCommands()
+        }
 
         Settings {
             SettingsView(backend: backend, dataSaver: dataSaver) { await saveData() }

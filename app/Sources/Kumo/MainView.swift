@@ -5,7 +5,7 @@ struct MainView: View {
     let backend: Backend
 
     @AppStorage("symbol") private var symbol = "NVDA"
-    @State private var timeframe = Timeframe.d1
+    @AppStorage(Timeframe.key) private var timeframe = Timeframe.d1
     @AppStorage("showsSplit") private var showsSplit = false
     @AppStorage("secondTimeframe") private var secondTimeframe = Timeframe.m5
     @State private var isSearching = false

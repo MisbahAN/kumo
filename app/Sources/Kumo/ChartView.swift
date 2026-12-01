@@ -22,6 +22,9 @@ struct ChartView: View {
     /// Time of the newest bar on screen, which relative ranges count back from.
     @State private var latestBar = Date.now
     @State private var isReloading = false
+    /// Bumped by "Try Again".
+    @State private var attempt = 0
+    @AppStorage(AppPaths.repoKey) private var repoPath = AppPaths.defaultRepo
     /// What is on screen, so overlay settings can refresh without touching the candles.
     @State private var drawn: (symbol: String, timeframe: Timeframe, end: Date)?
     @AppStorage(OverlayRange.fromKey) private var rangeFrom = Date.now.timeIntervalSince1970
@@ -53,6 +56,7 @@ struct ChartView: View {
         let timeframe: Timeframe
         let port: Int?
         let isPageReady: Bool
+        let attempt: Int
     }
 
     private var client: BackendClient? {
@@ -105,10 +109,13 @@ struct ChartView: View {
             }
             .overlay {
                 if let message {
-                    ContentUnavailableView(
-                        "No chart yet", systemImage: "chart.xyaxis.line",
-                        description: Text(client == nil ? backend.state.summary : message)
-                    )
+                    ContentUnavailableView {
+                        Label("No chart yet", systemImage: "chart.xyaxis.line")
+                    } description: {
+                        Text(client == nil ? backend.state.summary : message)
+                    } actions: {
+                        retryButton(message)
+                    }
                     .background(.background)
                 }
             }
@@ -130,7 +137,7 @@ struct ChartView: View {
             .task(
                 id: Query(
                     symbol: symbol, timeframe: timeframe, port: client?.handshake.port,
-                    isPageReady: isPageReady)
+                    isPageReady: isPageReady, attempt: attempt)
             ) {
                 await loadCandles()
             }
@@ -145,6 +152,19 @@ struct ChartView: View {
             .onChange(of: rules) { Task { await refreshOverlays() } }
     }
 
+    @ViewBuilder
+    private func retryButton(_ message: String) -> some View {
+        if case .failed = backend.state {
+            Button("Restart Backend") {
+                Task {
+                    await backend.start(repo: URL(filePath: repoPath), database: AppPaths.database)
+                }
+            }
+        } else if client != nil, !message.isEmpty, !message.hasPrefix("Loading") {
+            Button("Try Again") { attempt += 1 }
+        }
+    }
+
     private func loadPage() async {
         do {
             for try await _ in page.load(html: try ChartPage.html()) {}
@@ -156,7 +176,7 @@ struct ChartView: View {
             if isSecondary { run("drawings.setInteractive(false)") }
             isPageReady = true
         } catch {
-            message = error.localizedDescription
+            message = BackendError.describe(error)
         }
     }
 
@@ -165,7 +185,7 @@ struct ChartView: View {
             _ = try await page.callJavaScript(
                 "setColors(colors)", arguments: ["colors": candleStyle.colors])
         } catch {
-            message = error.localizedDescription
+            message = BackendError.describe(error)
         }
     }
 
@@ -174,7 +194,7 @@ struct ChartView: View {
             _ = try await page.callJavaScript(
                 "setEnabled(names)", arguments: ["names": Overlay.names(in: enabledOverlays)])
         } catch {
-            message = error.localizedDescription
+            message = BackendError.describe(error)
         }
     }
 
@@ -201,7 +221,7 @@ struct ChartView: View {
             do {
                 _ = try await page.callJavaScript(script, arguments: arguments)
             } catch {
-                message = error.localizedDescription
+                message = BackendError.describe(error)
             }
         }
     }
@@ -223,7 +243,7 @@ struct ChartView: View {
             guard self.drawn?.end == drawn.end else { return }
             _ = try await page.callJavaScript("setSetups(json)", arguments: ["json": setups])
         } catch {
-            if !Task.isCancelled { message = error.localizedDescription }
+            if !Task.isCancelled { message = BackendError.describe(error) }
         }
     }
 
@@ -265,7 +285,7 @@ struct ChartView: View {
             isReloading = false
             await refreshOverlays()
         } catch {
-            if !Task.isCancelled { message = error.localizedDescription }
+            if !Task.isCancelled { message = BackendError.describe(error) }
         }
     }
 }

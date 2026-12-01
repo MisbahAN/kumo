@@ -9,6 +9,14 @@ struct SavedSymbols: Equatable {
 
     var symbols: [String] { stored.split(separator: ",").map(String.init) }
 
+    /// The symbol `step` places along, wrapping; the first one if `symbol` isn't saved.
+    func neighbor(of symbol: String, step: Int) -> String? {
+        let list = symbols
+        guard !list.isEmpty else { return nil }
+        guard let position = list.firstIndex(of: symbol) else { return list[0] }
+        return list[(position + step + list.count) % list.count]
+    }
+
     mutating func add(_ symbol: String) {
         if !symbols.contains(symbol) { stored = (symbols + [symbol]).joined(separator: ",") }
     }
