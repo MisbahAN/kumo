@@ -1,6 +1,7 @@
 """TJR's rules with the defaults in docs/STRATEGY_TJR.md (sections 2 to 7)."""
 
-from datetime import datetime, time, timedelta
+from collections.abc import Container
+from datetime import date, datetime, time, timedelta
 from typing import Literal, NamedTuple
 
 from kumo.data.candle import Candle
@@ -36,12 +37,16 @@ class _Zone(NamedTuple):
 
 
 def find_setups(
-    daily: list[Candle], setup: list[Candle], entry: list[Candle], tick_size: float
+    daily: list[Candle],
+    setup: list[Candle],
+    entry: list[Candle],
+    tick_size: float,
+    skip_days: Container[date] = (),
 ) -> list[Setup]:
     """At most one trade per New York day, using nothing after the signal candle.
 
     All three lists are oldest first: daily bars for bias, 15m for the sweep and break,
-    5m for the entry. News days are not filtered.
+    5m for the entry. No trade is taken on a New York date in `skip_days`.
     """
     if not setup or not entry:
         return []
@@ -71,7 +76,8 @@ def find_setups(
             ),
             None,
         )
-        if day in found or block is None or flip.direction != bias or not _in_window(known_at):
+        taken = day in found or day in skip_days
+        if taken or block is None or flip.direction != bias or not _in_window(known_at):
             continue
         zones = [_Zone(block.low, block.high, False)] + [
             _Zone(g.low, g.high, True)

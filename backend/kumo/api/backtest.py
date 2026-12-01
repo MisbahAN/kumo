@@ -7,6 +7,8 @@ from kumo.api.overlays import Direction
 from kumo.api.setups import load_history
 from kumo.backtest.engine import Account, Summary, simulate, split_date, summarize
 from kumo.backtest.instruments import instrument
+from kumo.data.resample import NEW_YORK
+from kumo.strategy.news_days import COVERED_THROUGH, NEWS_DAYS
 from kumo.strategy.tjr import find_setups
 
 router = APIRouter()
@@ -51,6 +53,7 @@ class BacktestOut(BaseModel):
     trades: list[TradeOut]
     too_small: int
     still_open: int
+    news_unchecked: bool  # the tested range runs past the news calendar
 
 
 @router.get("/backtest")
@@ -62,8 +65,9 @@ async def get_backtest(
     risk_pct: float = Query(1, gt=0, le=100),
     commission: float = Query(2, ge=0),
     slippage_ticks: float = Query(1, ge=0),
+    skip_news: bool = True,
 ) -> BacktestOut:
-    """TJR over all the 5m history held. Historical rules, not advice; news days not filtered."""
+    """TJR over all the 5m history held. Historical rules, not advice."""
     try:
         contract = instrument(symbol)
     except ValueError as error:
@@ -72,7 +76,9 @@ async def get_backtest(
         request.app.state.source, symbol, datetime.fromtimestamp(end, UTC)
     )
     account = Account(balance, risk_pct, commission, slippage_ticks)
-    result = simulate(find_setups(daily, setup, entry, contract.tick), entry, account, contract)
+    skipped = NEWS_DAYS if skip_news else ()
+    setups = find_setups(daily, setup, entry, contract.tick, skipped)
+    result = simulate(setups, entry, account, contract)
     split = split_date(entry[0].ts, entry[-1].ts) if entry else None
     early = [t for t in result.trades if split and t.entry_ts < split]
     late = result.trades[len(early) :]
@@ -92,6 +98,9 @@ async def get_backtest(
         ],
         too_small=result.too_small,
         still_open=result.still_open,
+        news_unchecked=bool(
+            skip_news and entry and entry[-1].ts.astimezone(NEW_YORK).date() > COVERED_THROUGH
+        ),
     )
 
 

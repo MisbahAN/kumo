@@ -1,6 +1,7 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from kumo.data.candle import Candle
+from kumo.strategy.news_days import NEWS_DAYS
 from kumo.strategy.tjr import Setup, find_setups
 from tests.candles import candles
 
@@ -71,3 +72,14 @@ def test_later_bars_do_not_change_the_trade() -> None:
     calm = setups((105.8, 107, 105.7, 106))[0]
     crash = setups((105.8, 106, 60, 61))[0]
     assert calm[:5] == crash[:5]
+
+
+def test_no_trade_on_a_skipped_news_day() -> None:
+    entry = at(ENTRY_START, timedelta(minutes=5), *PULLBACK, (105.8, 121, 105.7, 120))
+    skipped = {date(2024, 1, 2)}
+    assert find_setups(DAILY_UP, SETUP_15M, entry, 0.25, skipped) == []
+
+
+def test_known_news_days() -> None:
+    assert {date(2026, 10, 28), date(2026, 11, 6), date(2026, 11, 10)} <= NEWS_DAYS
+    assert date(2026, 11, 9) not in NEWS_DAYS

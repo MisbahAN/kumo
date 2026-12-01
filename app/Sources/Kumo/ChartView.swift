@@ -12,6 +12,7 @@ struct ChartView: View {
     @AppStorage(Overlay.key) private var enabledOverlays = Overlay.defaults
     @AppStorage(OverlayColors.key) private var overlayColors = OverlayColors()
     @AppStorage(Overlay.gapCandlesKey) private var gapCandles = 2
+    @AppStorage(BacktestPanel.skipsNewsKey) private var skipsNews = true
     @AppStorage(OverlayRange.key) private var range = OverlayRange.halfYear
     @AppStorage(OverlayRange.countKey) private var rangeCount = 5
     @AppStorage(OverlayRange.unitKey) private var rangeUnit = OverlayRange.Unit.days
@@ -43,6 +44,7 @@ struct ChartView: View {
         let port: Int?
         let isPageReady: Bool
         let gapCandles: Int
+        let skipsNews: Bool
     }
 
     private var client: BackendClient? {
@@ -96,7 +98,7 @@ struct ChartView: View {
             .task(
                 id: Query(
                     symbol: symbol, timeframe: timeframe, port: client?.handshake.port,
-                    isPageReady: isPageReady, gapCandles: gapCandles)
+                    isPageReady: isPageReady, gapCandles: gapCandles, skipsNews: skipsNews)
             ) {
                 await loadCandles()
             }
@@ -197,7 +199,8 @@ struct ChartView: View {
             _ = try await page.callJavaScript(
                 "setOverlays(json)", arguments: ["json": overlays])
             // Last, since it needs three timeframes of history.
-            let setups = try await client.setups(symbol: symbol, end: end)
+            let setups = try await client.setups(
+                symbol: symbol, end: end, skipsNews: skipsNews)
             try Task.checkCancellation()
             _ = try await page.callJavaScript("setSetups(json)", arguments: ["json": setups])
         } catch {

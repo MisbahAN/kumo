@@ -6,7 +6,7 @@ import Testing
 @MainActor
 struct BacktestTests {
     private let json = """
-        {"first_ts":0,"last_ts":100,"split_ts":70,"too_small":1,"still_open":0,
+        {"first_ts":0,"last_ts":100,"split_ts":70,"too_small":1,"still_open":0,"news_unchecked":true,
         "in_sample":{"trades":1,"win_rate":1,"average_r":2,"expectancy":50,"profit_factor":null,
         "net_pnl":50,"max_drawdown_pct":0,"equity":[{"ts":10,"balance":1050}]},
         "out_of_sample":{"trades":0,"win_rate":null,"average_r":null,"expectancy":null,
@@ -33,7 +33,7 @@ struct BacktestTests {
     @Test func fewTradesAreFlagged() throws {
         let warnings = BacktestPanel.warnings(try Backtest.decode(Data(json.utf8)))
         #expect(warnings.first == "Only 1 trade: too few to judge.")
-        #expect(warnings.contains("News days are not filtered."))
+        #expect(warnings.contains("News calendar ends before this data does."))
         #expect(warnings.contains("1 skipped: risk too small for one contract."))
     }
 }

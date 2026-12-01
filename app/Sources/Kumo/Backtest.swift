@@ -42,6 +42,7 @@ nonisolated struct Backtest: Decodable, Equatable {
     let trades: [Trade]
     let tooSmall: Int
     let stillOpen: Int
+    let newsUnchecked: Bool
 
     static func decode(_ data: Data) throws -> Backtest {
         let decoder = JSONDecoder()
@@ -67,12 +68,13 @@ nonisolated struct Backtest: Decodable, Equatable {
     }
 }
 
-/// The money settings sent with each run.
+/// The settings sent with each run.
 nonisolated struct BacktestSettings: Equatable {
     var balance: Double
     var riskPercent: Double
     var commission: Double
     var slippageTicks: Double
+    var skipsNews: Bool
 
     var query: [URLQueryItem] {
         [
@@ -80,6 +82,7 @@ nonisolated struct BacktestSettings: Equatable {
             URLQueryItem(name: "risk_pct", value: "\(riskPercent)"),
             URLQueryItem(name: "commission", value: "\(commission)"),
             URLQueryItem(name: "slippage_ticks", value: "\(slippageTicks)"),
+            URLQueryItem(name: "skip_news", value: "\(skipsNews)"),
         ]
     }
 }
