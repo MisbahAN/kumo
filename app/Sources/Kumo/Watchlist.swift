@@ -30,16 +30,25 @@ struct Watchlist: View {
         List(selection: rowSelection) {
             Section("Watchlist") {
                 ForEach(saved.symbols, id: \.self) { symbol in
-                    Text(symbol)
-                        .contextMenu {
-                            Button("Remove from Watchlist") { change { $0.remove(symbol) } }
+                    HStack(spacing: 8) {
+                        SymbolAvatar(symbol: symbol).scaleEffect(0.7).frame(width: 26, height: 26)
+                        VStack(alignment: .leading) {
+                            Text(SymbolCatalog.ticker(symbol)).fontWeight(.medium)
+                            Text(SymbolCatalog.name(symbol))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
+                    }
+                    .contextMenu {
+                        Button("Remove from Watchlist") { change { $0.remove(symbol) } }
+                    }
                 }
             }
         }
         .safeAreaInset(edge: .bottom) {
             if !saved.symbols.contains(selection) {
-                Button("Add \(selection)", systemImage: "plus") {
+                Button("Add \(SymbolCatalog.ticker(selection))", systemImage: "plus") {
                     change { $0.add(selection) }
                 }
                 .padding(8)

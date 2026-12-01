@@ -29,7 +29,7 @@ struct MainView: View {
             }
             ToolbarSpacer(placement: .navigation)
             ToolbarItem(placement: .navigation) {
-                Text(symbol).font(.headline).padding(.horizontal, 6)
+                Text(SymbolCatalog.ticker(symbol)).font(.headline).padding(.horizontal, 6)
             }
             ToolbarItem {
                 Picker("Timeframe", selection: $timeframe) {
@@ -72,7 +72,7 @@ struct MainView: View {
         }
         .inspector(isPresented: $showsWatchlist) {
             Watchlist(selection: $symbol)
-                .inspectorColumnWidth(min: 140, ideal: 180, max: 320)
+                .inspectorColumnWidth(min: 180, ideal: 230, max: 340)
         }
     }
 }
