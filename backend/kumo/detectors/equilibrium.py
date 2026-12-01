@@ -1,7 +1,7 @@
 from typing import Literal, NamedTuple
 
 from kumo.data.candle import Candle
-from kumo.detectors.order_blocks import find_order_blocks
+from kumo.detectors.order_blocks import OrderBlock, find_order_blocks
 from kumo.detectors.swings import SwingRule
 
 
@@ -22,6 +22,7 @@ def find_equilibria(
     rule: SwingRule = "two_candle",
     strength: int = 2,
     lookback: int = 10,
+    blocks: list[OrderBlock] | None = None,
 ) -> list[Equilibrium]:
     """50% of the range from the swept extreme to the furthest price since.
 
@@ -30,7 +31,8 @@ def find_equilibria(
     A range ends where the next order block's break begins. Shares its sweep and break
     rules (`tolerance`, `rule`, `strength`, `lookback`) with `find_order_blocks`.
     """
-    blocks = find_order_blocks(candles, tolerance, rule, strength, lookback)
+    if blocks is None:  # callers that have them already pass them
+        blocks = find_order_blocks(candles, tolerance, rule, strength, lookback)
     found = []
     for position, block in enumerate(blocks):
         up = block.direction == "up"
