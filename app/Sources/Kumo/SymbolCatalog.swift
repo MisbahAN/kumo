@@ -45,8 +45,16 @@ enum SymbolCatalog {
             ?? defaults.string(forKey: "name.\(symbol)") ?? ""
     }
 
+    static func exchange(_ symbol: String, defaults: UserDefaults = .standard) -> String {
+        popular.first { $0.symbol == symbol }?.exchange
+            ?? defaults.string(forKey: "exchange.\(symbol)") ?? ""
+    }
+
     static func remember(_ match: SymbolMatch, defaults: UserDefaults = .standard) {
         if !match.name.isEmpty { defaults.set(match.name, forKey: "name.\(match.symbol)") }
+        if !match.exchange.isEmpty {
+            defaults.set(match.exchange, forKey: "exchange.\(match.symbol)")
+        }
     }
 
     private static func stock(_ symbol: String, _ name: String, _ exchange: String) -> SymbolMatch {

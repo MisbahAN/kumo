@@ -29,7 +29,14 @@ struct MainView: View {
             }
             ToolbarSpacer(placement: .navigation)
             ToolbarItem(placement: .navigation) {
-                Text(SymbolCatalog.ticker(symbol)).font(.headline).padding(.horizontal, 6)
+                HStack(spacing: 6) {
+                    SymbolAvatar(symbol: symbol, size: 20)
+                    Text(SymbolCatalog.ticker(symbol)).font(.headline)
+                    Text(SymbolCatalog.exchange(symbol))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 6)
             }
             ToolbarItem {
                 Picker("Timeframe", selection: $timeframe) {
